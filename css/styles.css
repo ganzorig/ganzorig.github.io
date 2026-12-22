@@ -68,7 +68,7 @@ a { color: inherit; }
   to   { transform: translate(60px, 40px) scale(1.12); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .aurora span, .marquee-track { animation: none; }
+  .aurora span { animation: none; }
 }
 
 /* Glass nav */
