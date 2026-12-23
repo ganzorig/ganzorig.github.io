@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  clearScores,
   getLastPlayerName,
   loadScores,
   MAX_HIGH_SCORES,
@@ -1396,18 +1395,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
                   </ol>
                 )}
 
-                <div className="flex items-center justify-between pt-2 border-t border-white/10">
-                  {scores.length > 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => setScores(clearScores())}
-                      className="text-[11px] font-mono text-white/40 hover:text-[#EF476F] transition-colors"
-                    >
-                      Clear scores
-                    </button>
-                  ) : (
-                    <span />
-                  )}
+                <div className="flex items-center justify-end pt-2 border-t border-white/10">
                   <button
                     type="button"
                     onClick={() => {

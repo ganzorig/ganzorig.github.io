@@ -105,15 +105,6 @@ export function saveScore(name: string, score: number): SaveScoreResult {
   return { scores: merged, status, bestForName };
 }
 
-export function clearScores(): ScoreEntry[] {
-  try {
-    window.localStorage.removeItem(SCORES_KEY);
-  } catch {
-    // Ignore storage errors
-  }
-  return [];
-}
-
 export function getLastPlayerName(): string {
   try {
     return window.localStorage.getItem(LAST_NAME_KEY) || '';
