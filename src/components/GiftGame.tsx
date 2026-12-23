@@ -3,7 +3,9 @@ import {
   clearScores,
   getLastPlayerName,
   loadScores,
+  MAX_HIGH_SCORES,
   saveScore,
+  type SaveScoreResult,
   type ScoreEntry,
 } from '../utils/scoreboard';
 
@@ -147,9 +149,11 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
   const [speedMultiplier, setSpeedMultiplier] = useState(1);
   const [scores, setScores] = useState<ScoreEntry[]>(() => loadScores());
   const [playerName, setPlayerName] = useState(() => getLastPlayerName());
+  const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
   const [scoreSaved, setScoreSaved] = useState(false);
   const [showScoreboard, setShowScoreboard] = useState(false);
   const [muted, setMuted] = useState(false);
+  const touchStartYRef = useRef<number | null>(null);
 
   const bestScore = scores.length > 0 ? scores[0].score : 0;
 
@@ -225,6 +229,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
     setScore(0);
     setSpeedMultiplier(1);
     setScoreSaved(false);
+    setSaveFeedback(null);
     setShowScoreboard(false);
     setPhase('playing');
   }, []);
@@ -294,9 +299,18 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
   const handleSaveScore = (e: React.FormEvent) => {
     e.preventDefault();
     if (scoreSaved) return;
-    const updated = saveScore(playerName, score);
-    setScores(updated);
+    const result: SaveScoreResult = saveScore(playerName, score);
+    setScores(result.scores);
     setScoreSaved(true);
+    if (result.status === 'improved') {
+      setSaveFeedback(`New personal best saved (${result.bestForName})!`);
+    } else if (result.status === 'kept_higher') {
+      setSaveFeedback(`Kept your higher score (${result.bestForName}).`);
+    } else if (result.status === 'outside_top_10') {
+      setSaveFeedback(`Only the Top ${MAX_HIGH_SCORES} scores are kept.`);
+    } else {
+      setSaveFeedback(`Saved to Top ${MAX_HIGH_SCORES} scoreboard.`);
+    }
   };
 
   // Main 60fps Canvas Game Loop
@@ -836,11 +850,14 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
       });
 
       if (g.phase === 'playing') {
-        // Speed scales smoothly upward with score
-        const targetSpeed = Math.min(MAX_SPEED, BASE_SPEED + g.score * 0.52);
+        // Scale base speed gently on narrower mobile screens for fair reaction time
+        const mobileFactor = g.width < 540 ? 0.78 : g.width < 768 ? 0.9 : 1;
+        const effectiveBase = BASE_SPEED * mobileFactor;
+        const effectiveMax = MAX_SPEED * mobileFactor;
+        const targetSpeed = Math.min(effectiveMax, effectiveBase + g.score * 0.52 * mobileFactor);
         g.speed += (targetSpeed - g.speed) * Math.min(1, dt * 3);
         g.distance += g.speed * dt;
-        g.score = Math.floor(g.distance / 18);
+        g.score = Math.floor(g.distance / (18 * mobileFactor));
 
         // Milestone celebration every 100 points
         const milestone = Math.floor(g.score / 100) * 100;
@@ -936,7 +953,8 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
         if (scoreUiTick >= 0.08) {
           scoreUiTick = 0;
           setScore(g.score);
-          setSpeedMultiplier(Number((g.speed / BASE_SPEED).toFixed(1)));
+          const mobileFactor = g.width < 540 ? 0.78 : g.width < 768 ? 0.9 : 1;
+          setSpeedMultiplier(Number((g.speed / (BASE_SPEED * mobileFactor)).toFixed(1)));
         }
       } else {
         // Idle breathing scarf animation
@@ -1043,10 +1061,12 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
 
   return (
     <div
-      className="fixed inset-0 z-30 flex flex-col items-center justify-between p-6 sm:p-9 md:p-11 overflow-y-auto"
+      className="fixed inset-0 z-30 flex flex-col items-center justify-between px-4 py-5 sm:p-9 md:p-11 overflow-y-auto"
       style={{
         color: 'var(--ink)',
         userSelect: 'auto',
+        paddingTop: 'max(1.25rem, env(safe-area-inset-top))',
+        paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))',
       }}
     >
       {/* Top Editorial HUD Bar matching Home Page */}
@@ -1098,7 +1118,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
             <span aria-hidden="true" style={{ color: 'var(--accent)' }}>
               🏆
             </span>
-            <span>Scoreboard ({scores.length})</span>
+            <span>Top {MAX_HIGH_SCORES} ({scores.length})</span>
           </button>
         </div>
       </header>
@@ -1141,7 +1161,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
 
         {/* Interactive 2D Runner Canvas Container */}
         <div
-          className="relative w-full h-[340px] sm:h-[410px] md:h-[450px] rounded-[4px] overflow-hidden border"
+          className="relative w-full h-[50dvh] min-h-[290px] max-h-[450px] rounded-[4px] overflow-hidden border"
           style={{
             borderColor: 'var(--border)',
             boxShadow: '0 24px 64px rgba(0, 0, 0, 0.45)',
@@ -1151,9 +1171,19 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
             ref={canvasRef}
             onPointerDown={(e) => {
               e.preventDefault();
+              touchStartYRef.current = e.clientY;
               triggerJump();
             }}
-            className="w-full h-full block cursor-pointer"
+            onPointerMove={(e) => {
+              if (touchStartYRef.current !== null && e.clientY - touchStartYRef.current > 36) {
+                touchStartYRef.current = null;
+                triggerFastFall();
+              }
+            }}
+            onPointerUp={() => {
+              touchStartYRef.current = null;
+            }}
+            className="w-full h-full block cursor-pointer touch-none"
           />
 
           {/* Ready Start Overlay */}
@@ -1247,7 +1277,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
                       value={playerName}
                       onChange={(e) => setPlayerName(e.target.value)}
                       placeholder="Your name..."
-                      className="w-full rounded-lg px-3.5 py-2 text-xs font-mono bg-white/5 border border-white/15 text-[#F2EFE9] placeholder:text-white/35 focus:outline-none focus:border-[#D8B888]"
+                      className="w-full rounded-lg px-3.5 py-2 text-[16px] sm:text-xs font-mono bg-white/5 border border-white/15 text-[#F2EFE9] placeholder:text-white/35 focus:outline-none focus:border-[#D8B888]"
                     />
                     <div className="flex items-center gap-2 mt-1">
                       <button
@@ -1272,7 +1302,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
                 ) : (
                   <div className="flex flex-col gap-3">
                     <p className="text-[11.5px] font-mono text-[#D8B888]">
-                      Score saved to the scoreboard.
+                      {saveFeedback ?? `Saved to Top ${MAX_HIGH_SCORES} scoreboard.`}
                     </p>
                     <div className="flex items-center gap-2">
                       <button
@@ -1324,7 +1354,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
                     }}
                   >
                     <span aria-hidden="true">🏆</span>
-                    <span>Scoreboard</span>
+                    <span>Top {MAX_HIGH_SCORES} Scores</span>
                   </h2>
                   <button
                     type="button"
@@ -1398,12 +1428,42 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
           )}
         </div>
 
+        {/* Mobile-friendly touch controls */}
+        <div className="w-full flex sm:hidden items-center justify-center gap-3 pt-1">
+          <button
+            type="button"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              triggerJump();
+            }}
+            className="hud-pill flex-1 max-w-[160px] py-3 rounded-full text-xs font-mono text-center active:scale-95"
+            style={{ color: 'var(--accent)', borderColor: 'var(--border-strong)' }}
+          >
+            ↑ Jump
+          </button>
+          <button
+            type="button"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              triggerFastFall();
+            }}
+            className="hud-pill flex-1 max-w-[120px] py-3 rounded-full text-xs font-mono text-center active:scale-95"
+          >
+            ↓ Drop
+          </button>
+        </div>
+
         {/* Subtle Bottom Controls Hint */}
         <p
           className="text-[11px] font-mono tracking-[0.03em] text-center"
           style={{ color: 'var(--ink-muted)' }}
         >
-          Space / ↑ / Tap to jump · ↓ for fast drop · Scores saved locally
+          <span className="hidden sm:inline">
+            Space / ↑ / Tap to jump · ↓ for fast drop · Top {MAX_HIGH_SCORES} saved locally
+          </span>
+          <span className="sm:hidden">
+            Tap canvas or ↑ to jump · Swipe ↓ to drop · Top {MAX_HIGH_SCORES}
+          </span>
         </p>
       </main>
     </div>

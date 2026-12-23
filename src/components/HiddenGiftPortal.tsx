@@ -22,7 +22,7 @@ export function HiddenGiftPortal({ ready, onOpenGame }: HiddenGiftPortalProps) {
         data-interactive="true"
         data-cursor="magnetic"
         aria-label="Hidden gift game"
-        className="group relative flex flex-col items-center justify-center p-2 focus:outline-none"
+        className="group relative flex flex-col items-center justify-center min-w-[44px] min-h-[44px] p-2 focus:outline-none"
       >
         {/* Whisper tooltip on hover */}
         <span
