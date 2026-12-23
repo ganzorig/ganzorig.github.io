@@ -1,0 +1,228 @@
+import { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+
+interface HeroWordmarkProps {
+  ready: boolean;
+  reducedMotion: boolean;
+}
+
+// Strictly lowercase: "ganzo" — never uppercase
+const WORDMARK_CHARS = ['g', 'a', 'n', 'z', 'o'] as const;
+
+interface CharPhysics {
+  wght: number;
+  targetWght: number;
+  soft: number;
+  targetSoft: number;
+  wonk: number;
+  targetWonk: number;
+  x: number;
+  targetX: number;
+  y: number;
+  targetY: number;
+  rot: number;
+  targetRot: number;
+  glow: number;
+  targetGlow: number;
+}
+
+export function HeroWordmark({ ready, reducedMotion }: HeroWordmarkProps) {
+  const containerRef = useRef<HTMLHeadingElement | null>(null);
+  const charRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const hasRevealedRef = useRef(false);
+  const [revealDone, setRevealDone] = useState(reducedMotion);
+
+  // Initial masked state before intro finishes
+  useEffect(() => {
+    const chars = charRefs.current.filter((c): c is HTMLSpanElement => Boolean(c));
+    if (reducedMotion) {
+      gsap.set(chars, { yPercent: 0, opacity: 1 });
+      setRevealDone(true);
+      return;
+    }
+    if (!hasRevealedRef.current) {
+      gsap.set(chars, { yPercent: 115, opacity: 0 });
+    }
+  }, [reducedMotion]);
+
+  // Choreographed letter-by-letter masked reveal
+  useEffect(() => {
+    if (!ready || hasRevealedRef.current) return;
+    hasRevealedRef.current = true;
+
+    const chars = charRefs.current.filter((c): c is HTMLSpanElement => Boolean(c));
+    if (reducedMotion) {
+      gsap.set(chars, { yPercent: 0, opacity: 1 });
+      setRevealDone(true);
+      return;
+    }
+
+    const tween = gsap.to(chars, {
+      yPercent: 0,
+      opacity: 1,
+      duration: 1.15,
+      stagger: 0.07,
+      delay: 0.22,
+      ease: 'power4.out',
+      onComplete: () => {
+        setRevealDone(true);
+      },
+    });
+
+    return () => {
+      tween.kill();
+    };
+  }, [ready, reducedMotion]);
+
+  // Proximity & hover kinetic variable-font physics
+  useEffect(() => {
+    if (reducedMotion) return;
+
+    const states: CharPhysics[] = WORDMARK_CHARS.map(() => ({
+      wght: 320,
+      targetWght: 320,
+      soft: 25,
+      targetSoft: 25,
+      wonk: 0,
+      targetWonk: 0,
+      x: 0,
+      targetX: 0,
+      y: 0,
+      targetY: 0,
+      rot: 0,
+      targetRot: 0,
+      glow: 0,
+      targetGlow: 0,
+    }));
+
+    const pointer = { x: -9999, y: -9999, active: false };
+
+    const onPointerMove = (e: PointerEvent) => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.active = true;
+    };
+
+    const onPointerLeave = () => {
+      pointer.active = false;
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    document.addEventListener('pointerleave', onPointerLeave);
+
+    let rafId = 0;
+
+    const animate = () => {
+      const radius = Math.min(260, Math.max(150, window.innerWidth * 0.22));
+
+      charRefs.current.forEach((el, i) => {
+        if (!el) return;
+        const st = states[i];
+
+        if (pointer.active) {
+          const rect = el.getBoundingClientRect();
+          const cx = rect.left + rect.width * 0.5;
+          const cy = rect.top + rect.height * 0.5;
+          const dx = pointer.x - cx;
+          const dy = pointer.y - cy;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist < radius) {
+            const proximity = 1 - dist / radius;
+            const eased = proximity * proximity;
+            st.targetWght = 320 + eased * 440;
+            st.targetSoft = 25 + eased * 75;
+            st.targetWonk = eased;
+            st.targetX = (dx / radius) * 14 * proximity;
+            st.targetY = (dy / radius) * 12 * proximity - eased * 6;
+            st.targetRot = (dx / radius) * 4.5 * proximity;
+            st.targetGlow = eased;
+          } else {
+            st.targetWght = 320;
+            st.targetSoft = 25;
+            st.targetWonk = 0;
+            st.targetX = 0;
+            st.targetY = 0;
+            st.targetRot = 0;
+            st.targetGlow = 0;
+          }
+        } else {
+          st.targetWght = 320;
+          st.targetSoft = 25;
+          st.targetWonk = 0;
+          st.targetX = 0;
+          st.targetY = 0;
+          st.targetRot = 0;
+          st.targetGlow = 0;
+        }
+
+        const lerp = 0.11;
+        st.wght += (st.targetWght - st.wght) * lerp;
+        st.soft += (st.targetSoft - st.soft) * lerp;
+        st.wonk += (st.targetWonk - st.wonk) * lerp;
+        st.x += (st.targetX - st.x) * lerp;
+        st.y += (st.targetY - st.y) * lerp;
+        st.rot += (st.targetRot - st.rot) * lerp;
+        st.glow += (st.targetGlow - st.glow) * lerp;
+
+        el.style.fontVariationSettings = `'wght' ${st.wght.toFixed(1)}, 'opsz' 144, 'SOFT' ${st.soft.toFixed(1)}, 'WONK' ${st.wonk.toFixed(2)}`;
+
+        if (hasRevealedRef.current) {
+          el.style.transform = `translate3d(${st.x.toFixed(2)}px, ${st.y.toFixed(2)}px, 0) rotate(${st.rot.toFixed(2)}deg)`;
+        }
+
+        if (st.glow > 0.04) {
+          el.style.color = `color-mix(in srgb, var(--ink) ${((1 - st.glow * 0.58) * 100).toFixed(1)}%, var(--accent))`;
+          el.style.textShadow = `0 0 ${(st.glow * 34).toFixed(1)}px var(--accent-soft)`;
+        } else {
+          el.style.color = 'var(--ink)';
+          el.style.textShadow = 'none';
+        }
+      });
+
+      rafId = requestAnimationFrame(animate);
+    };
+
+    rafId = requestAnimationFrame(animate);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('pointerleave', onPointerLeave);
+    };
+  }, [reducedMotion]);
+
+  return (
+    <div className="relative flex flex-col items-end justify-end pointer-events-auto">
+      <h1
+        ref={containerRef}
+        data-cursor="wordmark"
+        aria-label="ganzo"
+        className="ganzo-wordmark relative inline-flex items-baseline justify-end select-none text-[clamp(3.75rem,11.5vw,9.75rem)] font-light"
+        style={{ textTransform: 'none', lineHeight: 1.05 }}
+      >
+        {WORDMARK_CHARS.map((char, index) => (
+          <span
+            key={index}
+            className={`inline-block align-baseline pt-[0.12em] pb-[0.32em] px-[0.025em] ${
+              revealDone ? 'overflow-visible' : 'overflow-hidden'
+            }`}
+          >
+            <span
+              ref={(el) => {
+                charRefs.current[index] = el;
+              }}
+              className="ganzo-char"
+              style={{
+                fontVariationSettings: "'wght' 320, 'opsz' 144, 'SOFT' 25, 'WONK' 0",
+                textTransform: 'none',
+              }}
+            >
+              {char}
+            </span>
+          </span>
+        ))}
+      </h1>
+    </div>
+  );
+}

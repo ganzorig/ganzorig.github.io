@@ -1,0 +1,110 @@
+import { useCallback, useState } from 'react';
+import { CustomCursor } from './components/CustomCursor';
+import { HeroWordmark } from './components/HeroWordmark';
+import { HudOverlay } from './components/HudOverlay';
+import { MongolianScript } from './components/MongolianScript';
+import { Preloader } from './components/Preloader';
+import { SolsticeCanvas } from './components/SolsticeCanvas';
+import { useReducedMotion } from './hooks/useReducedMotion';
+import { useThemeTransition } from './hooks/useThemeTransition';
+
+export function App() {
+  const reducedMotion = useReducedMotion();
+  const { theme, toggleTheme, fallbackWipe } = useThemeTransition(reducedMotion);
+  const [solsticeEnabled, setSolsticeEnabled] = useState(true);
+  const [introReady, setIntroReady] = useState(false);
+  const [hintDismissed, setHintDismissed] = useState(false);
+
+  const handleIntroComplete = useCallback(() => {
+    setIntroReady(true);
+  }, []);
+
+  const handleFirstBloom = useCallback(() => {
+    setHintDismissed(true);
+  }, []);
+
+  const handleToggleSolstice = useCallback(() => {
+    setSolsticeEnabled((prev) => !prev);
+  }, []);
+
+  return (
+    <div className="relative w-full h-[100dvh] overflow-hidden">
+      {/* Interactive WebGL Aurora & 60fps Frost Particle / Hold-to-Bloom Canvas */}
+      <SolsticeCanvas
+        theme={theme}
+        solsticeEnabled={solsticeEnabled}
+        reducedMotion={reducedMotion}
+        onFirstBloom={handleFirstBloom}
+      />
+
+      {/* Subtle architectural hairline frame */}
+      <div
+        aria-hidden="true"
+        className="hairline-frame fixed inset-3 sm:inset-5 md:inset-6 z-10 pointer-events-none rounded-[2px]"
+      />
+
+      {/* Asymmetric Editorial Spatial Stage */}
+      <main className="relative z-20 w-full h-full pointer-events-none">
+        {/* Left Architectural Axis: Brush-Calligraphy Traditional Mongolian Script (ᠭᠠᠩᠵᠣᠷᠢᠭ) */}
+        <div className="fixed left-7 sm:left-12 md:left-16 top-1/2 -translate-y-1/2 z-20">
+          <MongolianScript ready={introReady} reducedMotion={reducedMotion} />
+        </div>
+
+        {/* Lower-Right Editorial Anchor: Lowercase "ganzo" Wordmark */}
+        <div className="fixed bottom-14 sm:bottom-16 md:bottom-20 right-7 sm:right-12 md:right-16 z-20">
+          <HeroWordmark ready={introReady} reducedMotion={reducedMotion} />
+        </div>
+      </main>
+
+      {/* Floating Corner Micro-HUD */}
+      <HudOverlay
+        theme={theme}
+        solsticeEnabled={solsticeEnabled}
+        hintDismissed={hintDismissed}
+        ready={introReady}
+        onToggleTheme={toggleTheme}
+        onToggleSolstice={handleToggleSolstice}
+      />
+
+      {/* Choreographed Minimal Preloader */}
+      <Preloader reducedMotion={reducedMotion} onComplete={handleIntroComplete} />
+
+      {/* Desktop Tactile Custom Cursor */}
+      <CustomCursor reducedMotion={reducedMotion} />
+
+      {/* Graceful CSS fallback circular wipe for browsers without View Transitions API */}
+      {fallbackWipe?.active && (
+        <div
+          aria-hidden="true"
+          className="theme-wipe-fallback"
+          style={{
+            backgroundColor: fallbackWipe.color,
+            clipPath: fallbackWipe.expanded
+              ? `circle(${fallbackWipe.radius}px at ${fallbackWipe.x}px ${fallbackWipe.y}px)`
+              : `circle(0px at ${fallbackWipe.x}px ${fallbackWipe.y}px)`,
+          }}
+        />
+      )}
+
+      {/* Animated SVG <feTurbulence> Film Grain Overlay (3–4% opacity) */}
+      <svg
+        aria-hidden="true"
+        className="film-grain-layer"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <filter id="obsidian-solstice-grain">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.78"
+            numOctaves="3"
+            stitchTiles="stitch"
+          />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <rect width="100%" height="100%" filter="url(#obsidian-solstice-grain)" />
+      </svg>
+    </div>
+  );
+}
+
+export default App;
