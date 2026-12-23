@@ -56,10 +56,11 @@ interface Snowflake {
   phase: number;
 }
 
-interface TreeProp {
+interface SceneryProp {
   x: number;
   scale: number;
   layer: 0 | 1;
+  kind: 'tree' | 'ger';
   ornamentColor: string;
 }
 
@@ -181,7 +182,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
     nextSpawnIn: 1.0,
     particles: [] as Particle[],
     snowflakes: [] as Snowflake[],
-    trees: [] as TreeProp[],
+    props: [] as SceneryProp[],
     muted: false,
   });
 
@@ -331,10 +332,11 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
         phase: Math.random() * Math.PI * 2,
       }));
 
-      g.trees = Array.from({ length: 14 }, (_, i) => ({
-        x: (w / 10) * i + Math.random() * 60,
-        scale: i % 2 === 0 ? 0.62 + Math.random() * 0.25 : 0.9 + Math.random() * 0.35,
+      g.props = Array.from({ length: 12 }, (_, i) => ({
+        x: (w / 9) * i + Math.random() * 55,
+        scale: i % 2 === 0 ? 0.68 + Math.random() * 0.2 : 0.92 + Math.random() * 0.26,
         layer: (i % 2) as 0 | 1,
+        kind: i % 3 === 1 ? 'ger' : 'tree',
         ornamentColor: FAIRY_LIGHT_COLORS[i % FAIRY_LIGHT_COLORS.length],
       }));
     };
@@ -717,46 +719,132 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
       ctx.closePath();
       ctx.fill();
 
-      // Parallax evergreen pine trees with twinkling holiday ornaments
-      g.trees.forEach((tree) => {
-        const tx = tree.x;
-        const baseY = groundY + 2;
-        const s = tree.scale;
+      // Grounded parallax evergreen pine trees & traditional Mongolian gers (yurts)
+      g.props.forEach((prop) => {
+        const px = prop.x;
+        const baseY = groundY + 1;
+        const s = prop.scale;
         ctx.save();
-        ctx.translate(tx, baseY);
+        ctx.translate(px, baseY);
         ctx.scale(s, s);
 
-        ctx.fillStyle = isLight
-          ? tree.layer === 0
-            ? 'rgba(30, 58, 68, 0.25)'
-            : 'rgba(18, 53, 68, 0.45)'
-          : tree.layer === 0
-          ? 'rgba(18, 53, 68, 0.52)'
-          : 'rgba(22, 74, 82, 0.78)';
-        for (let tier = 0; tier < 3; tier++) {
-          const ty = -18 - tier * 18;
-          const tw = 24 - tier * 5;
+        if (prop.kind === 'ger') {
+          // Cozy Mongolian Ger (Yurt) seated firmly on the snow
+          const alpha = prop.layer === 0 ? 0.68 : 0.94;
+          ctx.globalAlpha = alpha;
+
+          // Subtle snow shadow / drift anchoring base to ground
+          ctx.fillStyle = isLight ? 'rgba(17, 19, 23, 0.12)' : 'rgba(6, 7, 9, 0.38)';
           ctx.beginPath();
-          ctx.moveTo(0, ty - 24);
-          ctx.lineTo(tw, ty);
-          ctx.lineTo(-tw, ty);
+          ctx.ellipse(0, 1, 31, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Warm hearth chimney & gentle drifting winter smoke
+          ctx.strokeStyle = isLight ? 'rgba(17, 19, 23, 0.28)' : 'rgba(242, 239, 233, 0.32)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(6, -34);
+          ctx.lineTo(6, -45);
+          ctx.stroke();
+
+          // Soft curling smoke puffs
+          const smokeWave = Math.sin(now * 0.0022 + px * 0.05) * 4;
+          ctx.fillStyle = isLight ? 'rgba(17, 19, 23, 0.1)' : 'rgba(242, 239, 233, 0.16)';
+          ctx.beginPath();
+          ctx.arc(7 + smokeWave * 0.5, -51, 3.2, 0, Math.PI * 2);
+          ctx.arc(11 + smokeWave, -59, 4.5, 0, Math.PI * 2);
+          ctx.arc(16 + smokeWave * 1.2, -68, 5.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // White / warm bone felt cylindrical wall (hana)
+          ctx.fillStyle = isLight ? '#F8F6F1' : '#E8E3D9';
+          ctx.beginPath();
+          ctx.roundRect(-27, -21, 54, 21, [2, 2, 0, 0]);
+          ctx.fill();
+
+          // Subtle side shading for 3D roundness
+          ctx.fillStyle = isLight ? 'rgba(17, 19, 23, 0.07)' : 'rgba(18, 53, 68, 0.22)';
+          ctx.fillRect(15, -21, 12, 21);
+
+          // Conical felt dome roof (uni)
+          ctx.fillStyle = isLight ? '#FFFFFF' : '#F2EFE9';
+          ctx.beginPath();
+          ctx.moveTo(-29, -20);
+          ctx.quadraticCurveTo(-15, -34, -7, -36);
+          ctx.lineTo(7, -36);
+          ctx.quadraticCurveTo(15, -34, 29, -20);
           ctx.closePath();
           ctx.fill();
-        }
-        ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.85)' : 'rgba(242, 239, 233, 0.62)';
-        ctx.beginPath();
-        ctx.moveTo(0, -78);
-        ctx.lineTo(6, -66);
-        ctx.lineTo(-6, -66);
-        ctx.closePath();
-        ctx.fill();
 
-        if (tree.layer === 1) {
-          ctx.fillStyle = tree.ornamentColor;
+          // Wooden crown ring (toono) at apex with warm interior glow
+          ctx.fillStyle = '#D8B888';
           ctx.beginPath();
-          ctx.arc(-6, -36, 2.3, 0, Math.PI * 2);
-          ctx.arc(7, -24, 2.1, 0, Math.PI * 2);
+          ctx.roundRect(-7, -38.5, 14, 3.5, 1.5);
           ctx.fill();
+          ctx.fillStyle = 'rgba(255, 209, 102, 0.55)';
+          ctx.fillRect(-4.5, -36.5, 9, 1.8);
+
+          // Decorative horizontal belt (büs) around the ger
+          ctx.strokeStyle = isLight ? 'rgba(158, 123, 71, 0.6)' : 'rgba(216, 184, 136, 0.72)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(-27, -11);
+          ctx.lineTo(27, -11);
+          ctx.stroke();
+
+          // Traditional painted wooden door (haalga) with warm cozy glow
+          ctx.fillStyle = '#C94A38';
+          ctx.beginPath();
+          ctx.roundRect(-6.5, -17, 13, 17, [1.5, 1.5, 0, 0]);
+          ctx.fill();
+          ctx.strokeStyle = '#D8B888';
+          ctx.lineWidth = 1.1;
+          ctx.strokeRect(-5, -15.5, 10, 14.5);
+          // Tiny warm lantern highlight on door
+          ctx.fillStyle = '#FFD166';
+          ctx.beginPath();
+          ctx.arc(0, -10, 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Grounded evergreen pine tree with solid trunk seated in the snow
+          ctx.fillStyle = isLight ? 'rgba(74, 54, 42, 0.55)' : 'rgba(92, 66, 48, 0.85)';
+          ctx.fillRect(-3.5, -12, 7, 13);
+
+          ctx.fillStyle = isLight
+            ? prop.layer === 0
+              ? 'rgba(30, 58, 68, 0.28)'
+              : 'rgba(18, 53, 68, 0.48)'
+            : prop.layer === 0
+            ? 'rgba(18, 53, 68, 0.56)'
+            : 'rgba(22, 78, 86, 0.82)';
+
+          for (let tier = 0; tier < 3; tier++) {
+            const ty = -8 - tier * 17;
+            const tw = 24 - tier * 5;
+            ctx.beginPath();
+            ctx.moveTo(0, ty - 24);
+            ctx.lineTo(tw, ty);
+            ctx.lineTo(-tw, ty);
+            ctx.closePath();
+            ctx.fill();
+          }
+          // Snow cap on tree tip
+          ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.88)' : 'rgba(242, 239, 233, 0.66)';
+          ctx.beginPath();
+          ctx.moveTo(0, -66);
+          ctx.lineTo(6, -54);
+          ctx.lineTo(-6, -54);
+          ctx.closePath();
+          ctx.fill();
+
+          // Tiny holiday ornament lights on foreground trees
+          if (prop.layer === 1) {
+            ctx.fillStyle = prop.ornamentColor;
+            ctx.beginPath();
+            ctx.arc(-6, -26, 2.2, 0, Math.PI * 2);
+            ctx.arc(7, -15, 2.0, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
         ctx.restore();
       });
@@ -871,12 +959,12 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
           g.milestoneBanner.timer = Math.max(0, g.milestoneBanner.timer - dt);
         }
 
-        // Scroll parallax trees
-        g.trees.forEach((t) => {
-          const factor = t.layer === 0 ? 0.18 : 0.36;
-          t.x -= g.speed * factor * dt;
-          if (t.x < -50) {
-            t.x = g.width + 40 + Math.random() * 90;
+        // Scroll parallax trees & Mongolian gers
+        g.props.forEach((prop) => {
+          const factor = prop.layer === 0 ? 0.18 : 0.34;
+          prop.x -= g.speed * factor * dt;
+          if (prop.x < -70) {
+            prop.x = g.width + 50 + Math.random() * 110;
           }
         });
 
