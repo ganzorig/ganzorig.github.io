@@ -147,11 +147,13 @@ export function App() {
         onFirstBloom={handleFirstBloom}
       />
 
-      {/* Shared subtle architectural hairline frame */}
-      <div
-        aria-hidden="true"
-        className="hairline-frame fixed inset-3 sm:inset-5 md:inset-6 z-10 pointer-events-none rounded-[2px]"
-      />
+      {/* Architectural hairline frame on Home Page only (avoids cutting across subpage headers) */}
+      {route === 'home' && (
+        <div
+          aria-hidden="true"
+          className="hairline-frame fixed inset-3 sm:inset-5 md:inset-6 z-10 pointer-events-none rounded-[2px]"
+        />
+      )}
 
       {route === 'gift-game' ? (
         <GiftGame theme={theme} onExit={exitSubpage} />

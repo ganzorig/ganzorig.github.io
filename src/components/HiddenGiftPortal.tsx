@@ -1,20 +1,47 @@
+import { useMemo } from 'react';
+
 interface HiddenGiftPortalProps {
   ready: boolean;
   onOpenGame: () => void;
 }
 
+interface SafeZone {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+}
+
+/**
+ * Guaranteed non-overlapping open-canvas zones on the Home Page
+ * (strictly clear of top HUDs, left Mongolian script, lower-right "ganzo", and bottom bar).
+ */
+const SAFE_ZONES: SafeZone[] = [
+  { minX: 34, maxX: 66, minY: 18, maxY: 34 }, // Upper-center sky
+  { minX: 25, maxX: 46, minY: 36, maxY: 60 }, // Mid-left open aurora
+  { minX: 62, maxX: 82, minY: 22, maxY: 42 }, // Upper-right open aurora
+  { minX: 26, maxX: 44, minY: 62, maxY: 76 }, // Lower-left open space
+];
+
 /**
  * Creative hidden portal on the Home Page:
- * A tiny, minimalist wireframe gift-box emblem nestled discreetly on the bottom-center
- * architectural hairline frame. Quiet at rest; wiggles and blooms into warm holiday
- * color with an "unwrap?" whisper on hover.
+ * A tiny, minimalist wireframe gift-box emblem placed randomly within a safe
+ * open-canvas zone on each visit so it never overlaps any typography or HUD controls.
  */
 export function HiddenGiftPortal({ ready, onOpenGame }: HiddenGiftPortalProps) {
+  const position = useMemo(() => {
+    const zone = SAFE_ZONES[Math.floor(Math.random() * SAFE_ZONES.length)];
+    const left = zone.minX + Math.random() * (zone.maxX - zone.minX);
+    const top = zone.minY + Math.random() * (zone.maxY - zone.minY);
+    return { left: `${left.toFixed(1)}%`, top: `${top.toFixed(1)}%` };
+  }, []);
+
   return (
     <div
-      className={`fixed bottom-[7px] sm:bottom-[13px] md:bottom-[16px] left-1/2 -translate-x-1/2 z-30 transition-opacity duration-1000 ${
+      className={`fixed -translate-x-1/2 -translate-y-1/2 z-30 transition-opacity duration-1000 ${
         ready ? 'opacity-100' : 'opacity-0'
       }`}
+      style={{ left: position.left, top: position.top }}
     >
       <button
         type="button"
@@ -54,7 +81,6 @@ export function HiddenGiftPortal({ ready, onOpenGame }: HiddenGiftPortalProps) {
             aria-hidden="true"
             className="transition-colors duration-300"
           >
-            {/* Gift box body */}
             <rect
               x="4"
               y="10"
@@ -65,7 +91,6 @@ export function HiddenGiftPortal({ ready, onOpenGame }: HiddenGiftPortalProps) {
               strokeWidth="1.6"
               className="group-hover:stroke-[#EF476F] transition-colors duration-300"
             />
-            {/* Gift lid */}
             <rect
               x="3"
               y="7"
@@ -76,14 +101,12 @@ export function HiddenGiftPortal({ ready, onOpenGame }: HiddenGiftPortalProps) {
               strokeWidth="1.6"
               className="group-hover:stroke-[#FFBE0B] transition-colors duration-300"
             />
-            {/* Vertical ribbon */}
             <path
               d="M12 7V21"
               stroke="var(--accent)"
               strokeWidth="1.6"
               className="group-hover:stroke-[#06D6A0] transition-colors duration-300"
             />
-            {/* Delicate bow loops */}
             <path
               d="M12 7C12 7 9.5 3.5 7.5 4.5C5.8 5.3 7.5 7 12 7ZM12 7C12 7 14.5 3.5 16.5 4.5C18.2 5.3 16.5 7 12 7Z"
               stroke="var(--accent)"

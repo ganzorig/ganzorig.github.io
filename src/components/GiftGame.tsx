@@ -1925,12 +1925,12 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
           <button
             type="button"
             onClick={onExit}
-            className="hud-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono"
+            aria-label="Back to home"
+            className="hud-pill inline-flex items-center justify-center rounded-full w-9 h-9 font-mono"
           >
             <span aria-hidden="true" style={{ color: 'var(--accent)' }}>
               ←
             </span>
-            <span>ganzo</span>
           </button>
 
           <h1
@@ -2304,8 +2304,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
           style={{ color: 'var(--ink-muted)' }}
         >
           <span className="hidden sm:inline">
-            Space / ↑ / Tap to jump · ↓ for fast drop · Top {MAX_HIGH_SCORES}{' '}
-            {storageMode === 'global' ? 'global board' : 'saved locally'}
+            Space / ↑ / Tap to jump · ↓ for fast drop
           </span>
           <span className="sm:hidden">
             Tap canvas or ↑ to jump · Swipe ↓ to drop
