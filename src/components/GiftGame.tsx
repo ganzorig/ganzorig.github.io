@@ -1600,16 +1600,16 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
 
   return (
     <div
-      className="fixed inset-0 z-30 flex flex-col items-center justify-between px-4 py-3 sm:p-8 md:p-10 overflow-y-auto"
+      className="fixed inset-0 z-30 flex flex-col items-center justify-between px-3 py-2.5 sm:px-6 sm:py-5 md:px-8 md:py-6 overflow-y-auto"
       style={{
         color: 'var(--ink)',
         userSelect: 'auto',
-        paddingTop: 'max(0.85rem, env(safe-area-inset-top))',
-        paddingBottom: 'max(0.85rem, env(safe-area-inset-bottom))',
+        paddingTop: 'max(0.75rem, env(safe-area-inset-top))',
+        paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))',
       }}
     >
       {/* Top Editorial HUD Bar */}
-      <header className="w-full max-w-5xl flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+      <header className="w-full max-w-7xl flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -1664,8 +1664,8 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
         </div>
       </header>
 
-      {/* Main Game Stage — taller immersive canvas height on mobile */}
-      <main className="w-full max-w-5xl flex-1 flex flex-col items-center justify-center my-2 sm:my-4 gap-2.5 sm:gap-3.5">
+      {/* Main Game Stage — expansive canvas on both mobile and desktop */}
+      <main className="w-full max-w-7xl flex-1 flex flex-col items-center justify-center my-2 sm:my-3 gap-2 sm:gap-2.5 min-h-0">
         {/* Live Score & Speed Readout */}
         <div
           className="w-full flex items-center justify-between px-1 text-[11.5px] font-mono tracking-[0.03em]"
@@ -1700,9 +1700,9 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
           </div>
         </div>
 
-        {/* Interactive 2D Papercraft Runner Canvas — generously tall on mobile (64dvh) */}
+        {/* Interactive 2D Papercraft Runner Canvas — generously sized on mobile & desktop */}
         <div
-          className="relative w-full h-[64dvh] min-h-[390px] sm:h-[430px] md:h-[470px] rounded-[4px] overflow-hidden border"
+          className="relative w-full flex-1 h-[70dvh] min-h-[420px] sm:h-[72dvh] sm:min-h-[500px] max-h-[760px] rounded-[4px] overflow-hidden border"
           style={{
             borderColor: 'var(--border)',
             boxShadow: '0 24px 64px rgba(0, 0, 0, 0.45)',
