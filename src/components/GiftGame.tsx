@@ -77,6 +77,8 @@ const GIFT_PALETTES: GiftPalette[] = [
 
 const FAIRY_LIGHT_COLORS = ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4', '#FF70A6', '#06D6A0'];
 
+const RUNNER_CALLOUTS = ['Ella on the run!', 'Amelia on the run!'] as const;
+
 const BASE_SPEED = 330;
 const MAX_SPEED = 860;
 const GRAVITY = 2150;
@@ -234,7 +236,8 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
     g.distance = 0;
     g.score = 0;
     g.lastMilestone = 0;
-    g.milestoneBanner = { text: '', timer: 0 };
+    const callout = RUNNER_CALLOUTS[Math.floor(Math.random() * RUNNER_CALLOUTS.length)];
+    g.milestoneBanner = { text: callout, timer: 1.85 };
     g.obstacles = [];
     g.particles = [];
     g.nextSpawnIn = 0.85;
@@ -1141,18 +1144,18 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
         ctx.restore();
       });
 
-      // Milestone floating callout
+      // Floating start / milestone callout
       if (g.milestoneBanner.timer > 0) {
-        const alpha = Math.min(1, g.milestoneBanner.timer * 1.4);
+        const alpha = Math.min(1, g.milestoneBanner.timer * 1.35);
         ctx.save();
         ctx.globalAlpha = alpha;
-        ctx.font = '600 22px "Fraunces", Georgia, serif';
-        ctx.fillStyle = '#FFE49E';
+        ctx.font = '300 24px "Fraunces", Georgia, serif';
+        ctx.fillStyle = themeRef.current === 'light' ? '#9E7B47' : '#D8B888';
         ctx.textAlign = 'center';
         ctx.fillText(
           g.milestoneBanner.text,
           g.width * 0.5,
-          g.height * 0.26 - (1.4 - g.milestoneBanner.timer) * 18
+          g.height * 0.28 - (1.85 - Math.min(1.85, g.milestoneBanner.timer)) * 12
         );
         ctx.restore();
       }
