@@ -2128,7 +2128,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
                       maxLength={24}
                       value={playerName}
                       onChange={(e) => setPlayerName(e.target.value)}
-                      placeholder="Ganzo, Amelia, or Ella..."
+                      placeholder="Your name..."
                       className="w-full rounded-lg px-3.5 py-2 text-[16px] sm:text-xs font-mono bg-white/5 border border-white/15 text-[#F2EFE9] placeholder:text-white/35 focus:outline-none focus:border-[#D8B888]"
                     />
                     <div className="flex items-center gap-2 mt-1">
