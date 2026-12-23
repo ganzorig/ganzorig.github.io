@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  fetchScores,
   getLastPlayerName,
-  loadScores,
+  loadLocalScores,
   MAX_HIGH_SCORES,
   saveScore,
   type SaveScoreResult,
   type ScoreEntry,
+  type StorageMode,
 } from '../utils/scoreboard';
 
 import type { ThemeMode } from '../hooks/useThemeTransition';
@@ -147,13 +149,28 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
   const [phase, setPhase] = useState<GamePhase>('ready');
   const [score, setScore] = useState(0);
   const [speedMultiplier, setSpeedMultiplier] = useState(1);
-  const [scores, setScores] = useState<ScoreEntry[]>(() => loadScores());
+  const [scores, setScores] = useState<ScoreEntry[]>(() => loadLocalScores());
+  const [storageMode, setStorageMode] = useState<StorageMode>('local');
+  const [saving, setSaving] = useState(false);
   const [playerName, setPlayerName] = useState(() => getLastPlayerName());
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
   const [scoreSaved, setScoreSaved] = useState(false);
   const [showScoreboard, setShowScoreboard] = useState(false);
   const [muted, setMuted] = useState(false);
   const touchStartYRef = useRef<number | null>(null);
+
+  // Load global leaderboard on mount (falls back to localStorage automatically)
+  useEffect(() => {
+    let active = true;
+    fetchScores().then((res) => {
+      if (!active) return;
+      setScores(res.scores);
+      setStorageMode(res.mode);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const bestScore = scores.length > 0 ? scores[0].score : 0;
 
@@ -296,20 +313,25 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
     }
   }, [phase, scoreSaved]);
 
-  const handleSaveScore = (e: React.FormEvent) => {
+  const handleSaveScore = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (scoreSaved) return;
-    const result: SaveScoreResult = saveScore(playerName, score);
+    if (scoreSaved || saving) return;
+    setSaving(true);
+    const result: SaveScoreResult = await saveScore(playerName, score);
+    setSaving(false);
     setScores(result.scores);
+    setStorageMode(result.mode);
     setScoreSaved(true);
+
+    const suffix = result.mode === 'global' ? '' : ' (saved locally)';
     if (result.status === 'improved') {
-      setSaveFeedback(`New personal best saved (${result.bestForName})!`);
+      setSaveFeedback(`New personal best saved (${result.bestForName})${suffix}!`);
     } else if (result.status === 'kept_higher') {
-      setSaveFeedback(`Kept your higher score (${result.bestForName}).`);
+      setSaveFeedback(`Kept your higher score (${result.bestForName})${suffix}.`);
     } else if (result.status === 'outside_top_10') {
       setSaveFeedback(`Only the Top ${MAX_HIGH_SCORES} scores are kept.`);
     } else {
-      setSaveFeedback(`Saved to Top ${MAX_HIGH_SCORES} scoreboard.`);
+      setSaveFeedback(`Saved to Top ${MAX_HIGH_SCORES}${suffix}.`);
     }
   };
 
@@ -1369,13 +1391,14 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
                     <div className="flex items-center gap-2 mt-1">
                       <button
                         type="submit"
-                        className="flex-1 rounded-full py-2 text-xs font-mono transition-transform hover:scale-[1.02] active:scale-95"
+                        disabled={saving}
+                        className="flex-1 rounded-full py-2 text-xs font-mono transition-transform hover:scale-[1.02] active:scale-95 disabled:opacity-60"
                         style={{
                           backgroundColor: '#D8B888',
                           color: '#060709',
                         }}
                       >
-                        Save Score
+                        {saving ? 'Saving...' : 'Save Score'}
                       </button>
                       <button
                         type="button"
@@ -1483,7 +1506,10 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
                   </ol>
                 )}
 
-                <div className="flex items-center justify-end pt-2 border-t border-white/10">
+                <div className="flex items-center justify-between pt-2 border-t border-white/10">
+                  <span className="text-[10.5px] font-mono text-white/45">
+                    {storageMode === 'global' ? '● Global leaderboard' : '○ Local device storage'}
+                  </span>
                   <button
                     type="button"
                     onClick={() => {
@@ -1535,7 +1561,8 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
           style={{ color: 'var(--ink-muted)' }}
         >
           <span className="hidden sm:inline">
-            Space / ↑ / Tap to jump · ↓ for fast drop · Top {MAX_HIGH_SCORES} saved locally
+            Space / ↑ / Tap to jump · ↓ for fast drop · Top {MAX_HIGH_SCORES}{' '}
+            {storageMode === 'global' ? 'global board' : 'saved locally'}
           </span>
           <span className="sm:hidden">
             Tap canvas or ↑ to jump · Swipe ↓ to drop · Top {MAX_HIGH_SCORES}
