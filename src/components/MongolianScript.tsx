@@ -8,7 +8,7 @@ interface MongolianScriptProps {
 }
 
 /**
- * Hand-crafted brush-calligraphy Traditional Mongolian Vertical Script (Mongol Bichig)
+ * Slender, fine-brush calligraphy Traditional Mongolian Vertical Script (Mongol Bichig)
  * for "ᠭᠠᠩᠵᠣᠷᠢᠭ" (G-a-ng-j-o-r-i-g).
  *
  * Rendered as ordered inline SVG calligraphic brush <path> shapes so it displays
@@ -19,36 +19,36 @@ const MONGOL_CALLIGRAPHY_HEIGHT = 316;
 
 const MONGOL_CALLIGRAPHY_STROKES: string[] = [
   // Outer brush dot (initial ᠭ diacritic)
-  'M13,40 C16,35 25,38 28,45 C29,48 25,51 21,48 C17,46 11,42 13,40 Z',
+  'M17,41 C20,38 26,40 28,45 C29,47 26,48 23,47 C20,45 16,43 17,41 Z',
   // Inner brush dot (initial ᠭ diacritic)
-  'M28,27 C32,22 41,25 43,32 C44,35 40,38 36,35 C32,33 26,29 28,27 Z',
-  // Crown (titem) of initial ᠭ — fluid ink arch & shoulder
-  'M47,25 C46,30 48,36 53,36 C58,36 62,29 69,26 C79,22 89,27 89,34 C89,41 79,45 67,45 C58,45 50,43 41,47 C47,50 56,51 67,50 C84,50 98,43 99,32 C100,21 88,14 75,13 C72,10 70,6 65,6 C62,6 61,9 63,13 C64,17 61,21 57,24 C53,26 50,25 49,21 C48,19 47,22 47,25 Z',
-  // Upper vertical brush spine (nuruu)
-  'M67,45 C66,64 65,86 65,104 L71,103 C72,85 73,64 73,45 Z',
-  // First tooth (ᠠ)
-  'M67,55 C57,56 46,60 39,64 C46,65 57,65 67,63 Z',
+  'M31,29 C34,26 40,28 42,33 C43,35 40,36 37,35 C34,33 30,31 31,29 Z',
+  // Crown (titem) of initial ᠭ — fine reed-pen entry hair -> graceful calligraphic arch -> thin sweeping taper
+  'M49,26 C48,30 50,34 54,34 C58,34 62,27 69,24 C78,20 88,25 88,32 C88,39 78,43 66,44 C58,44 50,43 42,47 C48,49 56,49 67,48 C82,47 94,41 94,31 C94,21 84,16 74,15 C71,12 69,7 66,7 C64,7 63,10 64,13 C65,17 62,21 58,24 C54,27 51,26 50,23 C50,22 49,24 49,26 Z',
+  // Upper slender calligraphic spine (nuruu)
+  'M67.5,45 C66.8,64 66.2,86 66.2,104 L69.6,103.5 C70.1,85 70.6,64 70.8,45 Z',
+  // First tooth (ᠠ) — thin curved brush flick
+  'M67.5,56 C58,57 48,60 40,65 C48,65 58,64 67.5,61 Z',
   // Second tooth (ᠩ-1)
-  'M67,71 C56,72 45,76 38,80 C46,81 57,81 67,79 Z',
+  'M67.2,72 C57,73 47,76 39,81 C47,81 57,80 67.2,77 Z',
   // Third tooth (ᠩ-2)
-  'M66,87 C55,88 44,92 38,96 C46,97 56,97 66,95 Z',
-  // Sweeping rightward bow (ᠩ)
-  'M66,101 C56,102 46,106 39,112 C46,113 54,111 62,108 C73,104 83,108 83,116 C83,124 74,129 64,130 L64,135 C79,134 92,127 92,115 C92,103 80,98 66,101 Z',
-  // Lower vertical brush spine (nuruu)
-  'M64,130 C63,168 63,212 63,260 L69,259 C69,212 70,168 70,130 Z',
+  'M67,88 C57,89 47,92 40,97 C48,97 57,96 67,93 Z',
+  // Sweeping rightward bow (ᠩ) — hairline entry -> ink swell on curve -> thin exit
+  'M67,102 C58,103 48,107 41,113 C48,113 56,110 64,107 C74,104 84,108 84,116 C84,124 75,129 65,131 L65,134.5 C78,133 90,126 90,115 C90,104 79,99 67,102 Z',
+  // Lower slender calligraphic spine (nuruu)
+  'M65.5,131 C64.8,170 64.5,214 64.8,261 L68,260 C68.2,214 68.5,170 68.8,131 Z',
   // Upward-sweeping calligraphic arm (ᠵ)
-  'M65,157 C57,157 49,154 46,149 C42,143 39,134 31,130 C35,135 38,143 40,151 C43,160 52,163 65,163 Z',
-  // Organic calligraphic belly loop (ᠣ)
-  'M65,171 C50,171 38,177 38,187 C38,197 49,202 65,202 L65,197 C53,197 46,193 46,187 C46,180 53,176 65,176 Z',
-  // Diagonal sweeping slash + upper fork (ᠷ)
-  'M65,205 C55,213 42,222 25,229 C32,231 39,231 44,228 C52,223 59,217 65,211 Z',
-  'M47,218 C43,213 39,209 34,206 C36,211 39,216 42,220 Z',
+  'M66,158 C58,158 50,155 47,149 C43,142 39,133 32,128 C36,133 39,142 42,150 C45,158 54,162 66,161.5 Z',
+  // Delicate calligraphic belly loop (ᠣ)
+  'M66,172 C52,172 41,178 41,187 C41,196 51,201 66,201 L66,198 C54,198 46.5,193.5 46.5,187 C46.5,180.5 54,175 66,175 Z',
+  // Sweeping diagonal slash + delicate upper fork (ᠷ)
+  'M66,206 C56,214 43,223 26,230 C32,231.5 38,231 43,228 C51,222 59,215 66,209.5 Z',
+  'M47,219 C43.5,214 40,210 35,207 C37,211.5 40,216 43,220.5 Z',
   // Sleek tapering shin flick (ᠢ)
-  'M65,233 C52,239 39,246 27,252 C33,254 40,254 45,251 C52,246 59,241 65,238 Z',
-  // Final ᠭ pre-tail tooth
-  'M65,254 C56,255 47,259 41,262 C48,263 56,263 65,261 Z',
+  'M66,234 C53,240 40,247 28,253 C34,254 40,253.5 45,250.5 C52,245.5 59,240 66,237 Z',
+  // Final ᠭ delicate pre-tail flick
+  'M66,255 C57,256 48,259 42,263 C49,263.5 57,262.5 66,259.5 Z',
   // Final ᠭ sweeping calligraphic brush tail (suul)
-  'M68,257 C57,260 46,269 38,280 C52,281 67,287 81,296 C91,302 100,305 109,301 C113,299 116,294 113,292 C111,291 107,295 101,295 C93,295 83,289 73,283 C63,278 53,275 47,275 C53,269 61,264 69,263 Z',
+  'M67.5,258 C57,261 46,270 39,280 C52,281 67,287 82,296 C92,302 102,305 111,301 C115,299 117,295 115,293.5 C113,292.5 109,296 102,296.5 C94,297 84,291 74,285 C63,279 53,276 46,276.5 C52,270 60,264.5 68,262 Z',
 ];
 
 export function MongolianScript({
@@ -209,7 +209,7 @@ export function MongolianScript({
               }}
               offset="0%"
               stopColor="var(--ink)"
-              stopOpacity="0.76"
+              stopOpacity="0.78"
             />
             <stop
               ref={(el) => {
@@ -225,7 +225,7 @@ export function MongolianScript({
               }}
               offset="0%"
               stopColor="var(--ink)"
-              stopOpacity="0.76"
+              stopOpacity="0.78"
             />
           </linearGradient>
         </defs>
@@ -237,7 +237,7 @@ export function MongolianScript({
               key={`fill-${idx}`}
               d={d}
               fill={isHovered ? `url(#${gradientId})` : 'var(--ink)'}
-              fillOpacity={isHovered ? 0.96 : 0.78}
+              fillOpacity={isHovered ? 0.98 : 0.8}
               style={{ transition: 'fill-opacity 0.5s ease' }}
             />
           ))}
@@ -253,7 +253,7 @@ export function MongolianScript({
             d={d}
             fill="none"
             stroke="var(--accent)"
-            strokeWidth={0.9}
+            strokeWidth={0.75}
             strokeLinecap="round"
             strokeLinejoin="round"
           />

@@ -8,12 +8,23 @@ import { SolsticeCanvas } from './components/SolsticeCanvas';
 import { useReducedMotion } from './hooks/useReducedMotion';
 import { useThemeTransition } from './hooks/useThemeTransition';
 
+const CHAOS_WHISPERS = [
+  'oh no. typography escaped.',
+  'please return letters to their grid.',
+  'the awwwards jury is watching...',
+  'kerning is now a suggestion.',
+  'bat them with your cursor.',
+  'double-click anywhere to pretend this never happened.',
+] as const;
+
 export function App() {
   const reducedMotion = useReducedMotion();
   const { theme, toggleTheme, fallbackWipe } = useThemeTransition(reducedMotion);
   const [solsticeEnabled, setSolsticeEnabled] = useState(true);
   const [introReady, setIntroReady] = useState(false);
   const [hintDismissed, setHintDismissed] = useState(false);
+  const [zeroGravity, setZeroGravity] = useState(false);
+  const [chaosIndex, setChaosIndex] = useState(0);
 
   const handleIntroComplete = useCallback(() => {
     setIntroReady(true);
@@ -27,8 +38,29 @@ export function App() {
     setSolsticeEnabled((prev) => !prev);
   }, []);
 
+  const handleToggleZeroGravity = useCallback(() => {
+    if (reducedMotion) return;
+    setZeroGravity((prev) => {
+      if (!prev) setChaosIndex(0);
+      return !prev;
+    });
+  }, [reducedMotion]);
+
+  const handleRestoreGravity = useCallback(() => {
+    setZeroGravity(false);
+  }, []);
+
+  const handleLetterCollision = useCallback(() => {
+    setChaosIndex((prev) => (prev + 1) % CHAOS_WHISPERS.length);
+  }, []);
+
   return (
-    <div className="relative w-full h-[100dvh] overflow-hidden">
+    <div
+      className="relative w-full h-[100dvh] overflow-hidden"
+      onDoubleClick={() => {
+        if (zeroGravity) setZeroGravity(false);
+      }}
+    >
       {/* Interactive WebGL Aurora & 60fps Frost Particle / Hold-to-Bloom Canvas */}
       <SolsticeCanvas
         theme={theme}
@@ -45,14 +77,20 @@ export function App() {
 
       {/* Asymmetric Editorial Spatial Stage */}
       <main className="relative z-20 w-full h-full pointer-events-none">
-        {/* Left Architectural Axis: Brush-Calligraphy Traditional Mongolian Script (ᠭᠠᠩᠵᠣᠷᠢᠭ) */}
+        {/* Left Architectural Axis: Slender Brush-Calligraphy Traditional Mongolian Script (ᠭᠠᠩᠵᠣᠷᠢᠭ) */}
         <div className="fixed left-7 sm:left-12 md:left-16 top-1/2 -translate-y-1/2 z-20">
           <MongolianScript ready={introReady} reducedMotion={reducedMotion} />
         </div>
 
-        {/* Lower-Right Editorial Anchor: Lowercase "ganzo" Wordmark */}
+        {/* Lower-Right Editorial Anchor: Lowercase "ganzo" Wordmark (double-click for zero-gravity!) */}
         <div className="fixed bottom-14 sm:bottom-16 md:bottom-20 right-7 sm:right-12 md:right-16 z-20">
-          <HeroWordmark ready={introReady} reducedMotion={reducedMotion} />
+          <HeroWordmark
+            ready={introReady}
+            reducedMotion={reducedMotion}
+            zeroGravity={zeroGravity}
+            onToggleZeroGravity={handleToggleZeroGravity}
+            onLetterCollision={handleLetterCollision}
+          />
         </div>
       </main>
 
@@ -61,9 +99,13 @@ export function App() {
         theme={theme}
         solsticeEnabled={solsticeEnabled}
         hintDismissed={hintDismissed}
+        zeroGravity={zeroGravity}
+        chaosMessage={CHAOS_WHISPERS[chaosIndex]}
         ready={introReady}
         onToggleTheme={toggleTheme}
         onToggleSolstice={handleToggleSolstice}
+        onTriggerZeroGravity={handleToggleZeroGravity}
+        onRestoreGravity={handleRestoreGravity}
       />
 
       {/* Choreographed Minimal Preloader */}
