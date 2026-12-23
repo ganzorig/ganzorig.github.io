@@ -17,6 +17,7 @@ interface GiftGameProps {
 }
 
 type GamePhase = 'ready' | 'playing' | 'gameover';
+type RunnerKind = 'ella' | 'amelia';
 
 interface GiftPalette {
   front: string;
@@ -89,7 +90,6 @@ const GIFT_PALETTES: GiftPalette[] = [
 ];
 
 const GARLAND_COLORS = ['#E63956', '#FFD166', '#11B58C', '#3B82F6', '#FF70A6', '#F26B3A'];
-const RUNNER_CALLOUTS = ['Ella on the run!', 'Amelia on the run!'] as const;
 
 const BASE_SPEED = 330;
 const MAX_SPEED = 860;
@@ -221,6 +221,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
     score: 0,
     lastMilestone: 0,
     milestoneBanner: { text: '', timer: 0 },
+    runner: (Math.random() < 0.5 ? 'ella' : 'amelia') as RunnerKind,
     player: {
       x: 112,
       y: 382,
@@ -276,8 +277,12 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
     g.distance = 0;
     g.score = 0;
     g.lastMilestone = 0;
-    const callout = RUNNER_CALLOUTS[Math.floor(Math.random() * RUNNER_CALLOUTS.length)];
-    g.milestoneBanner = { text: callout, timer: 1.85 };
+    const nextRunner: RunnerKind = Math.random() < 0.5 ? 'ella' : 'amelia';
+    g.runner = nextRunner;
+    g.milestoneBanner = {
+      text: nextRunner === 'amelia' ? 'Amelia on the run!' : 'Ella on the run!',
+      timer: 1.85,
+    };
     g.obstacles = [];
     g.scraps = [];
     g.nextSpawnIn = 0.85;
@@ -624,10 +629,10 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
       ctx.restore();
     };
 
-    // Cute Tearaway-inspired Papercraft Little Girl:
-    // Flowing curled paper-ribbon hair & pigtails, big bright eye with paper eyelashes,
-    // pink paper-tape cheek, festive headband with paper bow, flared pleated holiday paper dress!
-    const drawPapercraftGirl = (
+    // Cute Tearaway-inspired Papercraft Girl #1: ELLA
+    // Flowing curled crimson paper-ribbon hair & pigtail, teal headband with pink bow,
+    // pink paper-tape cheek, flared pleated ruby holiday paper dress!
+    const drawPapercraftElla = (
       px: number,
       py: number,
       runPhase: number,
@@ -944,6 +949,301 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
       ctx.fillStyle = '#FFD166';
       ctx.beginPath();
       ctx.arc(11, -56.5, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    };
+
+    // Cute Tearaway-inspired Papercraft Girl #2: AMELIA
+    // Thinner & slightly taller silhouette, royal sapphire-blue pleated winter coat-dress,
+    // long flowing honey-chestnut paper hair, white & gold snowflake ribbon, berry scarf,
+    // slender face with soft coral blush & bright starry eye!
+    const drawPapercraftAmelia = (
+      px: number,
+      py: number,
+      runPhase: number,
+      scarfPhase: number,
+      onGround: boolean,
+      isGameOver: boolean
+    ) => {
+      ctx.save();
+      const bob = onGround && !isGameOver ? Math.abs(Math.sin(runPhase)) * 4 : 0;
+      const tilt = !onGround ? -0.09 : isGameOver ? -0.17 : Math.sin(runPhase) * 0.03;
+      ctx.translate(px + 20, py - bob);
+      ctx.rotate(tilt);
+      ctx.translate(-20, 0);
+
+      // Crisp diorama cast shadow on snow (slightly narrower)
+      if (onGround) {
+        ctx.fillStyle = 'rgba(10, 18, 28, 0.26)';
+        ctx.beginPath();
+        ctx.moveTo(5, bob + 1);
+        ctx.lineTo(34, bob + 1);
+        ctx.lineTo(31, bob + 5);
+        ctx.lineTo(8, bob + 5);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      const stride = onGround && !isGameOver ? Math.sin(runPhase) * 10.5 : 7.5;
+      const backLift = onGround && !isGameOver ? Math.max(0, -Math.cos(runPhase)) * 5.5 : 4.5;
+      const frontLift = onGround && !isGameOver ? Math.max(0, Math.cos(runPhase)) * 5.5 : 7.5;
+      const w1 = Math.sin(scarfPhase) * 4.5;
+      const w2 = Math.cos(scarfPhase * 1.15) * 5.5;
+
+      // Longer, slenderer folded-paper legs (deep navy tights) + warm gold-tan boots
+      ctx.fillStyle = '#1E2A4A';
+      ctx.beginPath();
+      ctx.moveTo(16, -20);
+      ctx.lineTo(19.2, -20);
+      ctx.lineTo(17.2 - stride, -5.5 - backLift);
+      ctx.lineTo(14 - stride, -5.5 - backLift);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#C9975B';
+      ctx.beginPath();
+      ctx.moveTo(13 - stride, -7.5 - backLift);
+      ctx.lineTo(18.5 - stride, -7.5 - backLift);
+      ctx.lineTo(20.5 - stride, -1 - backLift);
+      ctx.lineTo(12.5 - stride, -1 - backLift);
+      ctx.closePath();
+      ctx.fill();
+
+      // Front slender leg + sunlit caramel-gold paper boot
+      ctx.fillStyle = '#2B3E6B';
+      ctx.beginPath();
+      ctx.moveTo(19.5, -20);
+      ctx.lineTo(22.7, -20);
+      ctx.lineTo(23.5 + stride, -5.5 - frontLift);
+      ctx.lineTo(20.3 + stride, -5.5 - frontLift);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#E0B277';
+      ctx.beginPath();
+      ctx.moveTo(19.5 + stride, -7.5 - frontLift);
+      ctx.lineTo(25.5 + stride, -7.5 - frontLift);
+      ctx.lineTo(28.5 + stride, -1 - frontLift);
+      ctx.lineTo(19.5 + stride, -1 - frontLift);
+      ctx.closePath();
+      ctx.fill();
+
+      // Long flowing honey-chestnut folded paper hair streaming behind her
+      ctx.fillStyle = '#8C5828';
+      ctx.beginPath();
+      ctx.moveTo(13, -61);
+      ctx.lineTo(1, -46 + w1 * 0.35);
+      ctx.lineTo(-3, -31 + w2 * 0.4);
+      ctx.lineTo(6, -28 + w2 * 0.35);
+      ctx.lineTo(14, -42 + w1 * 0.2);
+      ctx.lineTo(17, -56);
+      ctx.closePath();
+      ctx.fill();
+      // Sunlit golden hair ribbon highlight
+      ctx.fillStyle = '#B87B3E';
+      ctx.beginPath();
+      ctx.moveTo(12, -58);
+      ctx.lineTo(2, -42 + w1 * 0.35);
+      ctx.lineTo(5, -34 + w2 * 0.35);
+      ctx.lineTo(14, -46 + w1 * 0.2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Berry-rose & champagne-gold folded origami scarf fluttering behind
+      ctx.fillStyle = '#C9386A';
+      ctx.beginPath();
+      ctx.moveTo(15, -39);
+      ctx.lineTo(3, -37 + w1);
+      ctx.lineTo(-10, -32 + w2);
+      ctx.lineTo(-7, -26.5 + w2);
+      ctx.lineTo(5, -32 + w1);
+      ctx.lineTo(16, -34.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#F2749F';
+      ctx.beginPath();
+      ctx.moveTo(15, -39);
+      ctx.lineTo(3, -37 + w1);
+      ctx.lineTo(5, -34 + w1);
+      ctx.lineTo(16, -36.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Thinner, taller pleated sapphire-blue winter coat-dress
+      ctx.fillStyle = '#244A9E'; // Shaded back pleat
+      ctx.beginPath();
+      ctx.moveTo(14.5, -40);
+      ctx.lineTo(24.5, -40);
+      ctx.lineTo(30.5, -16.5);
+      ctx.lineTo(8.5, -16.5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#3B6EE0'; // Sunlit front blue fold
+      ctx.beginPath();
+      ctx.moveTo(15.5, -40);
+      ctx.lineTo(23, -40);
+      ctx.lineTo(27, -16.5);
+      ctx.lineTo(11, -16.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Icy-periwinkle center pleat highlight
+      ctx.fillStyle = '#6B96F5';
+      ctx.beginPath();
+      ctx.moveTo(18.5, -40);
+      ctx.lineTo(20.8, -40);
+      ctx.lineTo(22.5, -16.5);
+      ctx.lineTo(16.5, -16.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Frost-white snow-fur hem & collar trim
+      ctx.fillStyle = '#F7F5F0';
+      ctx.beginPath();
+      ctx.moveTo(8.5, -19);
+      ctx.lineTo(30.5, -19);
+      ctx.lineTo(31.5, -15.8);
+      ctx.lineTo(7.5, -15.8);
+      ctx.closePath();
+      ctx.fill();
+
+      // Champagne-gold waist belt + starry diamond clasp
+      ctx.fillStyle = '#D8B888';
+      ctx.fillRect(13, -31, 13, 3.2);
+      ctx.fillStyle = '#FFF3C4';
+      ctx.beginPath();
+      ctx.moveTo(19.5, -32.2);
+      ctx.lineTo(22, -29.4);
+      ctx.lineTo(19.5, -26.6);
+      ctx.lineTo(17, -29.4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Slender swinging folded-paper arm with white cuff & berry mitten
+      const armSwing = onGround && !isGameOver ? -Math.sin(runPhase) * 8 : -9;
+      ctx.fillStyle = '#2E5BC2';
+      ctx.beginPath();
+      ctx.moveTo(19, -37);
+      ctx.lineTo(22.8, -37);
+      ctx.lineTo(25.5 + armSwing * 0.6, -26.5 + (onGround ? 0 : -5));
+      ctx.lineTo(21.8 + armSwing * 0.6, -26.5 + (onGround ? 0 : -5));
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#F2749F';
+      ctx.beginPath();
+      ctx.arc(24 + armSwing * 0.6, -25.5 + (onGround ? 0 : -5), 3.0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Slenderer, taller warm-ivory cardstock head
+      ctx.fillStyle = '#EAD8C3';
+      ctx.beginPath();
+      ctx.roundRect(11, -62.5, 19.5, 21, [8, 8, 9, 9]);
+      ctx.fill();
+
+      ctx.fillStyle = '#FDF1E3';
+      ctx.beginPath();
+      ctx.roundRect(11.8, -62.5, 18.2, 19.6, [8, 8, 8.5, 8.5]);
+      ctx.fill();
+
+      // Delicate side-swept golden-chestnut paper hair framing her face
+      ctx.fillStyle = '#A86B32';
+      ctx.beginPath();
+      ctx.moveTo(11, -61);
+      ctx.lineTo(9.5, -44);
+      ctx.lineTo(14.5, -45);
+      ctx.lineTo(16, -59);
+      ctx.closePath();
+      ctx.fill();
+
+      // Swept side bangs across her forehead
+      ctx.fillStyle = '#C48342';
+      ctx.beginPath();
+      ctx.moveTo(11, -62.5);
+      ctx.lineTo(29.5, -62.5);
+      ctx.lineTo(29.5, -57.5);
+      ctx.quadraticCurveTo(21, -55, 11.5, -58.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Soft coral-peach paper-tape blush on cheek
+      ctx.fillStyle = '#F78DA7';
+      ctx.save();
+      ctx.translate(26.5, -47.2);
+      ctx.rotate(-0.08);
+      ctx.fillRect(-3.2, -1.5, 6.0, 2.8);
+      ctx.restore();
+
+      // Delicate dark-plum curved eyelashes
+      ctx.strokeStyle = '#4A2545';
+      ctx.lineWidth = 1.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(27.2, -53.8);
+      ctx.lineTo(30.4, -55.8);
+      ctx.moveTo(27.8, -52.2);
+      ctx.lineTo(30.8, -53.2);
+      ctx.stroke();
+
+      // Bright expressive eye (deep teal-navy iris with crisp star sparkle)
+      ctx.fillStyle = '#14293D';
+      ctx.beginPath();
+      ctx.arc(24.8, -52.2, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+      if (isGameOver) {
+        ctx.strokeStyle = '#FAF6EE';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(23, -54);
+        ctx.lineTo(26.6, -50.4);
+        ctx.moveTo(26.6, -54);
+        ctx.lineTo(23, -50.4);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#5EEAD4';
+        ctx.beginPath();
+        ctx.arc(24.3, -51.4, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(25.9, -53.3, 1.65, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Gentle joyful smile
+      ctx.strokeStyle = '#8C3B58';
+      ctx.lineWidth = 1.35;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      if (isGameOver) {
+        ctx.arc(22.8, -45.8, 1.6, 0, Math.PI * 2);
+      } else if (!onGround) {
+        ctx.arc(22.8, -46.5, 2.2, 0.1, Math.PI - 0.1);
+      } else {
+        ctx.moveTo(20.2, -46.8);
+        ctx.quadraticCurveTo(23, -44.4, 25.4, -47);
+      }
+      ctx.stroke();
+
+      // White & champagne-gold winter headband with origami snowflake-star crest!
+      ctx.fillStyle = '#F7F5F0';
+      ctx.beginPath();
+      ctx.roundRect(10.5, -64.5, 19.5, 4.2, 2);
+      ctx.fill();
+      ctx.fillStyle = '#D8B888';
+      ctx.fillRect(11, -63.4, 18.5, 2);
+
+      // Origami diamond snowflake star on top of headband
+      ctx.fillStyle = '#FFF6D6';
+      ctx.beginPath();
+      ctx.moveTo(19, -70);
+      ctx.lineTo(21, -66.5);
+      ctx.lineTo(24.5, -65.5);
+      ctx.lineTo(21, -64.2);
+      ctx.lineTo(19, -61);
+      ctx.lineTo(17, -64.2);
+      ctx.lineTo(13.5, -65.5);
+      ctx.lineTo(17, -66.5);
+      ctx.closePath();
       ctx.fill();
 
       ctx.restore();
@@ -1524,14 +1824,25 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
         }
       });
 
-      drawPapercraftGirl(
-        g.player.x,
-        g.player.y,
-        g.player.runPhase,
-        g.player.scarfPhase,
-        g.player.onGround,
-        g.phase === 'gameover'
-      );
+      if (g.runner === 'amelia') {
+        drawPapercraftAmelia(
+          g.player.x,
+          g.player.y,
+          g.player.runPhase,
+          g.player.scarfPhase,
+          g.player.onGround,
+          g.phase === 'gameover'
+        );
+      } else {
+        drawPapercraftElla(
+          g.player.x,
+          g.player.y,
+          g.player.runPhase,
+          g.player.scarfPhase,
+          g.player.onGround,
+          g.phase === 'gameover'
+        );
+      }
 
       // Draw tumbling colored paper scraps
       g.scraps.forEach((pt) => {
