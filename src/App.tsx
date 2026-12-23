@@ -64,7 +64,7 @@ export function App() {
     } else if (route === 'metrics') {
       document.title = 'Metrics — ganzo';
     } else {
-      document.title = 'ganzo — Ganzorig';
+      document.title = 'ganzo — Ganzorig Bayarsaikhan';
       trackPageVisit('/');
     }
   }, [route]);
