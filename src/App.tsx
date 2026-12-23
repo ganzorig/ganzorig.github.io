@@ -4,11 +4,13 @@ import { GiftGame } from './components/GiftGame';
 import { HeroWordmark } from './components/HeroWordmark';
 import { HiddenGiftPortal } from './components/HiddenGiftPortal';
 import { HudOverlay } from './components/HudOverlay';
+import { MetricsDashboard } from './components/MetricsDashboard';
 import { MongolianScript } from './components/MongolianScript';
 import { Preloader } from './components/Preloader';
 import { SolsticeCanvas } from './components/SolsticeCanvas';
 import { useReducedMotion } from './hooks/useReducedMotion';
 import { useThemeTransition } from './hooks/useThemeTransition';
+import { trackPageVisit } from './utils/analytics';
 
 const CHAOS_WHISPERS = [
   'oh no. typography escaped.',
@@ -19,12 +21,14 @@ const CHAOS_WHISPERS = [
   'double-click anywhere to pretend this never happened.',
 ] as const;
 
-type PageRoute = 'home' | 'gift-game';
+type PageRoute = 'home' | 'gift-game' | 'metrics';
 
 function getRouteFromHash(): PageRoute {
   if (typeof window === 'undefined') return 'home';
   const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-  return hash === 'gift-game' ? 'gift-game' : 'home';
+  if (hash === 'gift-game') return 'gift-game';
+  if (hash === 'metrics' || hash === 'stats') return 'metrics';
+  return 'home';
 }
 
 export function App() {
@@ -32,7 +36,7 @@ export function App() {
   const { theme, toggleTheme, fallbackWipe } = useThemeTransition(reducedMotion);
   const [route, setRoute] = useState<PageRoute>(getRouteFromHash);
   const [solsticeEnabled, setSolsticeEnabled] = useState(true);
-  const [introReady, setIntroReady] = useState(() => getRouteFromHash() === 'gift-game');
+  const [introReady, setIntroReady] = useState(() => getRouteFromHash() !== 'home');
   const [hintDismissed, setHintDismissed] = useState(false);
   const [zeroGravity, setZeroGravity] = useState(false);
   const [chaosIndex, setChaosIndex] = useState(0);
@@ -50,9 +54,17 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  // Update document title per page
+  // Update document title & record privacy-friendly visit per page
   useEffect(() => {
-    document.title = route === 'gift-game' ? 'Gift Game — ganzo' : 'ganzo';
+    if (route === 'gift-game') {
+      document.title = 'Gift Game — ganzo';
+      trackPageVisit('/#gift-game');
+    } else if (route === 'metrics') {
+      document.title = 'Metrics — ganzo';
+    } else {
+      document.title = 'ganzo';
+      trackPageVisit('/');
+    }
   }, [route]);
 
   const openGiftGame = useCallback(() => {
@@ -61,27 +73,36 @@ export function App() {
     setRoute('gift-game');
   }, []);
 
-  const exitGiftGame = useCallback(() => {
+  const openMetrics = useCallback(() => {
+    setZeroGravity(false);
+    window.location.hash = 'metrics';
+    setRoute('metrics');
+  }, []);
+
+  const exitSubpage = useCallback(() => {
     window.location.hash = '';
     setRoute('home');
     setIntroReady(true);
   }, []);
 
-  // Secret keyboard cheat code on Home Page: typing "gift" unwraps the Gift Game
+  // Secret keyboard shortcuts on Home Page: "gift" -> Gift Game, "stats" -> Metrics
   useEffect(() => {
     if (route !== 'home') return;
     let buffer = '';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return;
-      buffer = (buffer + e.key.toLowerCase()).slice(-4);
-      if (buffer === 'gift') {
+      buffer = (buffer + e.key.toLowerCase()).slice(-5);
+      if (buffer.endsWith('gift')) {
         buffer = '';
         openGiftGame();
+      } else if (buffer === 'stats') {
+        buffer = '';
+        openMetrics();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [route, openGiftGame]);
+  }, [route, openGiftGame, openMetrics]);
 
   const handleIntroComplete = useCallback(() => {
     setIntroReady(true);
@@ -133,7 +154,9 @@ export function App() {
       />
 
       {route === 'gift-game' ? (
-        <GiftGame theme={theme} onExit={exitGiftGame} />
+        <GiftGame theme={theme} onExit={exitSubpage} />
+      ) : route === 'metrics' ? (
+        <MetricsDashboard onExit={exitSubpage} />
       ) : (
         <>
           {/* Asymmetric Editorial Spatial Stage */}
