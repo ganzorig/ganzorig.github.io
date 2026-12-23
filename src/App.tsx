@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CustomCursor } from './components/CustomCursor';
 import { GiftGame } from './components/GiftGame';
 import { HeroWordmark } from './components/HeroWordmark';
@@ -40,6 +40,7 @@ export function App() {
   const [hintDismissed, setHintDismissed] = useState(false);
   const [zeroGravity, setZeroGravity] = useState(false);
   const [chaosIndex, setChaosIndex] = useState(0);
+  const lastBgTapRef = useRef(0);
 
   // Sync hash routing for GitHub Pages compatibility (#gift-game)
   useEffect(() => {
@@ -137,6 +138,16 @@ export function App() {
       className="relative w-full h-[100dvh] overflow-hidden"
       onDoubleClick={() => {
         if (route === 'home' && zeroGravity) setZeroGravity(false);
+      }}
+      onPointerUp={(e) => {
+        if (e.pointerType === 'mouse' || route !== 'home' || !zeroGravity) return;
+        const now = performance.now();
+        if (now - lastBgTapRef.current < 360) {
+          lastBgTapRef.current = 0;
+          setZeroGravity(false);
+        } else {
+          lastBgTapRef.current = now;
+        }
       }}
     >
       {/* Shared Interactive WebGL Aurora & Frost Backdrop */}

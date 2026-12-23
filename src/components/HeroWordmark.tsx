@@ -46,6 +46,7 @@ export function HeroWordmark({
   const containerRef = useRef<HTMLHeadingElement | null>(null);
   const charRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const hasRevealedRef = useRef(false);
+  const lastTouchTapRef = useRef(0);
   const zeroGravityRef = useRef(zeroGravity);
   const prevZeroGravityRef = useRef(zeroGravity);
   const onCollisionRef = useRef(onLetterCollision);
@@ -395,6 +396,18 @@ export function HeroWordmark({
         onDoubleClick={(e) => {
           e.stopPropagation();
           onToggleZeroGravity();
+        }}
+        onPointerUp={(e) => {
+          // Mobile touch screens often suppress native dblclick when touch-action: none is active
+          if (e.pointerType === 'mouse') return;
+          e.stopPropagation();
+          const now = performance.now();
+          if (now - lastTouchTapRef.current < 360) {
+            lastTouchTapRef.current = 0;
+            onToggleZeroGravity();
+          } else {
+            lastTouchTapRef.current = now;
+          }
         }}
         aria-label="ganzo"
         className="ganzo-wordmark relative inline-flex items-baseline justify-end select-none text-[clamp(3.75rem,11.5vw,9.75rem)] font-light"
