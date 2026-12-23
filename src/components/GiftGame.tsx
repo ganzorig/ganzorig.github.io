@@ -7,7 +7,10 @@ import {
   type ScoreEntry,
 } from '../utils/scoreboard';
 
+import type { ThemeMode } from '../hooks/useThemeTransition';
+
 interface GiftGameProps {
+  theme: ThemeMode;
   onExit: () => void;
 }
 
@@ -132,10 +135,12 @@ function playTone(
   }
 }
 
-export function GiftGame({ onExit }: GiftGameProps) {
+export function GiftGame({ theme, onExit }: GiftGameProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const nameInputRef = useRef<HTMLInputElement | null>(null);
+  const themeRef = useRef<ThemeMode>(theme);
+  themeRef.current = theme;
 
   const [phase, setPhase] = useState<GamePhase>('ready');
   const [score, setScore] = useState(0);
@@ -631,21 +636,28 @@ export function GiftGame({ onExit }: GiftGameProps) {
 
     const drawScenery = (now: number) => {
       const { width: w, height: h, groundY } = g;
+      const isLight = themeRef.current === 'light';
 
-      // Colorful festive twilight holiday sky gradient
+      // Obsidian Solstice / Frost Paper sky matching the Home Page palette
       const sky = ctx.createLinearGradient(0, 0, 0, groundY);
-      sky.addColorStop(0, '#131130');
-      sky.addColorStop(0.45, '#251D52');
-      sky.addColorStop(0.78, '#4A266A');
-      sky.addColorStop(1, '#8C3B6E');
+      if (isLight) {
+        sky.addColorStop(0, '#E8ECF0');
+        sky.addColorStop(0.55, '#D7E2EA');
+        sky.addColorStop(1, '#F0ECE4');
+      } else {
+        sky.addColorStop(0, '#060709');
+        sky.addColorStop(0.48, '#0B1A22');
+        sky.addColorStop(0.82, '#123544');
+        sky.addColorStop(1, '#1E293B');
+      }
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, w, h);
 
-      // Soft colorful northern-lights holiday ribbon in the sky
+      // Soft Solstice aurora ribbon matching the home shader
       const auroraGrad = ctx.createLinearGradient(0, h * 0.12, w, h * 0.48);
-      auroraGrad.addColorStop(0, 'rgba(6, 214, 160, 0.14)');
-      auroraGrad.addColorStop(0.5, 'rgba(241, 91, 181, 0.14)');
-      auroraGrad.addColorStop(1, 'rgba(255, 209, 102, 0.12)');
+      auroraGrad.addColorStop(0, isLight ? 'rgba(158, 123, 71, 0.08)' : 'rgba(18, 53, 68, 0.34)');
+      auroraGrad.addColorStop(0.5, isLight ? 'rgba(6, 214, 160, 0.08)' : 'rgba(6, 214, 160, 0.11)');
+      auroraGrad.addColorStop(1, isLight ? 'rgba(158, 123, 71, 0.08)' : 'rgba(216, 184, 136, 0.14)');
       ctx.fillStyle = auroraGrad;
       ctx.beginPath();
       ctx.moveTo(0, h * 0.34);
@@ -658,30 +670,30 @@ export function GiftGame({ onExit }: GiftGameProps) {
       ctx.closePath();
       ctx.fill();
 
-      // Glowing crescent holiday moon
+      // Champagne Gold Solstice crescent moon
       ctx.save();
       const moonX = w * 0.84;
       const moonY = h * 0.2;
       const moonGlow = ctx.createRadialGradient(moonX, moonY, 8, moonX, moonY, 54);
-      moonGlow.addColorStop(0, 'rgba(255, 236, 179, 0.36)');
-      moonGlow.addColorStop(1, 'rgba(255, 236, 179, 0)');
+      moonGlow.addColorStop(0, isLight ? 'rgba(158, 123, 71, 0.22)' : 'rgba(216, 184, 136, 0.32)');
+      moonGlow.addColorStop(1, 'rgba(216, 184, 136, 0)');
       ctx.fillStyle = moonGlow;
       ctx.beginPath();
       ctx.arc(moonX, moonY, 54, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#FFF2C6';
+      ctx.fillStyle = isLight ? '#9E7B47' : '#F2EFE9';
       ctx.beginPath();
-      ctx.arc(moonX, moonY, 19, 0, Math.PI * 2);
+      ctx.arc(moonX, moonY, 18, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#1E1844';
+      ctx.fillStyle = isLight ? '#DCE5EC' : '#0A161D';
       ctx.beginPath();
-      ctx.arc(moonX + 7, moonY - 4, 16, 0, Math.PI * 2);
+      ctx.arc(moonX + 7, moonY - 4, 15, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      // Distant snowy holiday hills
-      ctx.fillStyle = 'rgba(224, 215, 255, 0.14)';
+      // Distant snowy solstice hills
+      ctx.fillStyle = isLight ? 'rgba(17, 19, 23, 0.06)' : 'rgba(242, 239, 233, 0.07)';
       ctx.beginPath();
       ctx.moveTo(0, groundY);
       for (let x = 0; x <= w; x += 40) {
@@ -692,7 +704,7 @@ export function GiftGame({ onExit }: GiftGameProps) {
       ctx.closePath();
       ctx.fill();
 
-      // Parallax evergreen pine trees with twinkling ornaments
+      // Parallax evergreen pine trees with twinkling holiday ornaments
       g.trees.forEach((tree) => {
         const tx = tree.x;
         const baseY = groundY + 2;
@@ -701,8 +713,13 @@ export function GiftGame({ onExit }: GiftGameProps) {
         ctx.translate(tx, baseY);
         ctx.scale(s, s);
 
-        ctx.fillStyle = tree.layer === 0 ? 'rgba(26, 62, 82, 0.55)' : 'rgba(18, 92, 92, 0.78)';
-        // Three stacked evergreen tiers
+        ctx.fillStyle = isLight
+          ? tree.layer === 0
+            ? 'rgba(30, 58, 68, 0.25)'
+            : 'rgba(18, 53, 68, 0.45)'
+          : tree.layer === 0
+          ? 'rgba(18, 53, 68, 0.52)'
+          : 'rgba(22, 74, 82, 0.78)';
         for (let tier = 0; tier < 3; tier++) {
           const ty = -18 - tier * 18;
           const tw = 24 - tier * 5;
@@ -713,8 +730,7 @@ export function GiftGame({ onExit }: GiftGameProps) {
           ctx.closePath();
           ctx.fill();
         }
-        // Snow tip cap
-        ctx.fillStyle = 'rgba(255, 250, 255, 0.72)';
+        ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.85)' : 'rgba(242, 239, 233, 0.62)';
         ctx.beginPath();
         ctx.moveTo(0, -78);
         ctx.lineTo(6, -66);
@@ -722,7 +738,6 @@ export function GiftGame({ onExit }: GiftGameProps) {
         ctx.closePath();
         ctx.fill();
 
-        // Tiny colorful ornament dot on foreground trees
         if (tree.layer === 1) {
           ctx.fillStyle = tree.ornamentColor;
           ctx.beginPath();
@@ -735,8 +750,8 @@ export function GiftGame({ onExit }: GiftGameProps) {
 
       // Colorful festive fairy-light garland strung along the top
       ctx.save();
-      ctx.strokeStyle = 'rgba(255, 245, 230, 0.28)';
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = isLight ? 'rgba(17, 19, 23, 0.2)' : 'rgba(242, 239, 233, 0.22)';
+      ctx.lineWidth = 1.2;
       const sagCount = Math.max(3, Math.floor(w / 210));
       const sagW = w / sagCount;
       ctx.beginPath();
@@ -755,39 +770,44 @@ export function GiftGame({ onExit }: GiftGameProps) {
         const pulse = 0.65 + 0.35 * Math.sin(now * 0.004 + idx * 0.9);
 
         ctx.fillStyle = color;
-        ctx.globalAlpha = pulse * 0.35;
+        ctx.globalAlpha = pulse * 0.34;
         ctx.beginPath();
-        ctx.arc(bx, by + 3, 9, 0, Math.PI * 2);
+        ctx.arc(bx, by + 3, 8.5, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.globalAlpha = 0.95;
         ctx.beginPath();
-        ctx.arc(bx, by + 3, 3.2, 0, Math.PI * 2);
+        ctx.arc(bx, by + 3, 3.0, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
 
-      // Sparkling snow ground track
+      // Warm bone / alabaster snowy ground track
       const snowGrad = ctx.createLinearGradient(0, groundY, 0, h);
-      snowGrad.addColorStop(0, '#FFF8FB');
-      snowGrad.addColorStop(0.28, '#E7E4F8');
-      snowGrad.addColorStop(1, '#C9C6EB');
+      if (isLight) {
+        snowGrad.addColorStop(0, '#FFFFFF');
+        snowGrad.addColorStop(1, '#E6E4DE');
+      } else {
+        snowGrad.addColorStop(0, '#F2EFE9');
+        snowGrad.addColorStop(0.32, '#DCD9D2');
+        snowGrad.addColorStop(1, '#B8C2C9');
+      }
       ctx.fillStyle = snowGrad;
       ctx.fillRect(0, groundY, w, h - groundY);
 
-      // Subtle festive ground stripe & scrolling snow dashes
-      ctx.fillStyle = 'rgba(239, 71, 111, 0.22)';
-      ctx.fillRect(0, groundY, w, 3);
+      // Champagne gold hairline ground trim & scrolling snow dashes
+      ctx.fillStyle = isLight ? 'rgba(158, 123, 71, 0.35)' : 'rgba(216, 184, 136, 0.55)';
+      ctx.fillRect(0, groundY, w, 2);
 
-      ctx.fillStyle = 'rgba(130, 120, 190, 0.25)';
+      ctx.fillStyle = isLight ? 'rgba(17, 19, 23, 0.14)' : 'rgba(18, 53, 68, 0.22)';
       const dashOffset = -(g.distance % 48);
       for (let x = dashOffset; x < w; x += 48) {
-        ctx.fillRect(x, groundY + 14, 18, 2.5);
-        ctx.fillRect(x + 22, groundY + 26, 10, 2);
+        ctx.fillRect(x, groundY + 14, 18, 2);
+        ctx.fillRect(x + 22, groundY + 26, 10, 1.8);
       }
 
-      // Gently falling snowflakes
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+      // Gently falling frost-snowflakes
+      ctx.fillStyle = isLight ? 'rgba(17, 19, 23, 0.35)' : 'rgba(242, 239, 233, 0.78)';
       g.snowflakes.forEach((f) => {
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
@@ -1023,42 +1043,36 @@ export function GiftGame({ onExit }: GiftGameProps) {
 
   return (
     <div
-      className="fixed inset-0 z-40 flex flex-col items-center justify-between p-4 sm:p-6 md:p-8 overflow-y-auto"
+      className="fixed inset-0 z-30 flex flex-col items-center justify-between p-6 sm:p-9 md:p-11 overflow-y-auto"
       style={{
-        background:
-          'radial-gradient(circle at 20% 15%, #2D1B54 0%, #16102F 50%, #0C0A1E 100%)',
-        color: '#FFF8F0',
+        color: 'var(--ink)',
         userSelect: 'auto',
       }}
     >
-      {/* Top Festive Navigation Bar */}
+      {/* Top Editorial HUD Bar matching Home Page */}
       <header className="w-full max-w-5xl flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3.5">
           <button
             type="button"
             onClick={onExit}
-            className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-mono border transition-colors hover:bg-white/15"
-            style={{
-              backgroundColor: 'rgba(255, 255, 255, 0.08)',
-              borderColor: 'rgba(255, 248, 240, 0.2)',
-              color: '#FFF8F0',
-            }}
+            className="hud-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono"
           >
-            <span aria-hidden="true">←</span>
+            <span aria-hidden="true" style={{ color: 'var(--accent)' }}>
+              ←
+            </span>
             <span>ganzo</span>
           </button>
 
-          <div className="flex items-center gap-2">
-            <span aria-hidden="true" className="text-lg">
-              🎁
-            </span>
-            <h1
-              className="text-xl sm:text-2xl font-medium tracking-tight"
-              style={{ fontFamily: '"Fraunces", Georgia, serif', color: '#FFE49E' }}
-            >
-              Gift Game
-            </h1>
-          </div>
+          <h1
+            className="text-2xl sm:text-3xl font-light tracking-[-0.03em]"
+            style={{
+              fontFamily: '"Fraunces", Georgia, serif',
+              fontVariationSettings: "'wght' 340, 'opsz' 72, 'SOFT' 30",
+              color: 'var(--ink)',
+            }}
+          >
+            Gift Game
+          </h1>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-2.5">
@@ -1066,11 +1080,7 @@ export function GiftGame({ onExit }: GiftGameProps) {
             type="button"
             onClick={() => setMuted((m) => !m)}
             aria-label={muted ? 'Unmute game sound' : 'Mute game sound'}
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-mono border transition-colors hover:bg-white/15"
-            style={{
-              backgroundColor: 'rgba(255, 255, 255, 0.08)',
-              borderColor: 'rgba(255, 248, 240, 0.2)',
-            }}
+            className="hud-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono"
           >
             <span aria-hidden="true">{muted ? '🔇' : '🔔'}</span>
             <span className="hidden sm:inline">{muted ? 'Muted' : 'Sound'}</span>
@@ -1079,45 +1089,51 @@ export function GiftGame({ onExit }: GiftGameProps) {
           <button
             type="button"
             onClick={() => setShowScoreboard((s) => !s)}
-            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-mono border transition-colors hover:bg-white/15"
+            className="hud-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono"
             style={{
-              backgroundColor: showScoreboard
-                ? 'rgba(255, 209, 102, 0.24)'
-                : 'rgba(255, 255, 255, 0.08)',
-              borderColor: showScoreboard
-                ? 'rgba(255, 209, 102, 0.65)'
-                : 'rgba(255, 248, 240, 0.2)',
-              color: '#FFE49E',
+              borderColor: showScoreboard ? 'var(--border-strong)' : undefined,
+              color: showScoreboard ? 'var(--accent)' : undefined,
             }}
           >
-            <span aria-hidden="true">🏆</span>
+            <span aria-hidden="true" style={{ color: 'var(--accent)' }}>
+              🏆
+            </span>
             <span>Scoreboard ({scores.length})</span>
           </button>
         </div>
       </header>
 
       {/* Main Game Stage */}
-      <main className="w-full max-w-5xl flex-1 flex flex-col items-center justify-center my-4 gap-4">
-        {/* Live Score & Speed Bar */}
-        <div className="w-full flex items-center justify-between px-1 text-xs font-mono">
+      <main className="w-full max-w-5xl flex-1 flex flex-col items-center justify-center my-4 gap-3.5">
+        {/* Live Score & Speed Readout */}
+        <div
+          className="w-full flex items-center justify-between px-1 text-[11.5px] font-mono tracking-[0.03em]"
+          style={{ color: 'var(--ink-muted)' }}
+        >
           <div className="flex items-center gap-4">
-            <span className="text-white/70">
+            <span>
               Score:{' '}
-              <strong className="text-base tabular-nums text-[#FFE49E]">
+              <strong
+                className="text-base font-light tabular-nums"
+                style={{ fontFamily: '"Fraunces", Georgia, serif', color: 'var(--accent)' }}
+              >
                 {String(score).padStart(4, '0')}
               </strong>
             </span>
-            <span className="text-white/60">
+            <span>
               Best:{' '}
-              <strong className="tabular-nums text-[#06D6A0]">
+              <strong className="tabular-nums" style={{ color: 'var(--ink)' }}>
                 {String(Math.max(bestScore, score)).padStart(4, '0')}
               </strong>
             </span>
           </div>
 
-          <div className="flex items-center gap-2 text-white/70">
+          <div className="flex items-center gap-2">
             <span>Speed</span>
-            <span className="px-2 py-0.5 rounded-full bg-white/10 text-[#FF70A6] tabular-nums">
+            <span
+              className="hud-pill px-2.5 py-0.5 rounded-full tabular-nums"
+              style={{ color: 'var(--accent)' }}
+            >
               {speedMultiplier.toFixed(1)}x
             </span>
           </div>
@@ -1125,10 +1141,10 @@ export function GiftGame({ onExit }: GiftGameProps) {
 
         {/* Interactive 2D Runner Canvas Container */}
         <div
-          className="relative w-full h-[340px] sm:h-[410px] md:h-[450px] rounded-2xl overflow-hidden border shadow-2xl"
+          className="relative w-full h-[340px] sm:h-[410px] md:h-[450px] rounded-[4px] overflow-hidden border"
           style={{
-            borderColor: 'rgba(255, 230, 170, 0.28)',
-            boxShadow: '0 24px 64px rgba(8, 5, 24, 0.65)',
+            borderColor: 'var(--border)',
+            boxShadow: '0 24px 64px rgba(0, 0, 0, 0.45)',
           }}
         >
           <canvas
@@ -1142,30 +1158,40 @@ export function GiftGame({ onExit }: GiftGameProps) {
 
           {/* Ready Start Overlay */}
           {phase === 'ready' && !showScoreboard && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#120D29]/45 backdrop-blur-[2px] p-6 text-center">
+            <div
+              className="absolute inset-0 flex flex-col items-center justify-center backdrop-blur-[3px] p-6 text-center"
+              style={{ backgroundColor: 'rgba(6, 7, 9, 0.56)' }}
+            >
               <div className="max-w-sm flex flex-col items-center gap-3">
-                <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-mono bg-[#FFBE0B]/20 border border-[#FFBE0B]/40 text-[#FFE49E]">
-                  ❄ Holiday Runner
+                <span
+                  className="hud-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-mono"
+                  style={{ color: 'var(--accent)' }}
+                >
+                  ❄ Solstice Edition
                 </span>
                 <h2
-                  className="text-3xl sm:text-4xl font-medium"
-                  style={{ fontFamily: '"Fraunces", Georgia, serif', color: '#FFF8F0' }}
+                  className="text-4xl sm:text-5xl font-light tracking-[-0.03em]"
+                  style={{
+                    fontFamily: '"Fraunces", Georgia, serif',
+                    fontVariationSettings: "'wght' 320, 'opsz' 144, 'SOFT' 30",
+                    color: '#F2EFE9',
+                  }}
                 >
-                  Jump the Gifts!
+                  Jump the Gifts
                 </h2>
-                <p className="text-xs font-mono text-white/75 leading-relaxed">
-                  Press <kbd className="px-1.5 py-0.5 rounded bg-white/15 text-[#FFE49E]">Space</kbd>,{' '}
-                  <kbd className="px-1.5 py-0.5 rounded bg-white/15 text-[#FFE49E]">↑</kbd>, or tap
-                  to leap over colorful holiday gifts. Speed climbs as your score grows!
+                <p className="text-[11.5px] font-mono text-[#F2EFE9]/75 leading-relaxed">
+                  Press <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-[#D8B888]">Space</kbd>,{' '}
+                  <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-[#D8B888]">↑</kbd>, or tap
+                  to leap over colorful holiday gifts. Speed rises with your score.
                 </p>
                 <button
                   type="button"
                   onClick={startRun}
-                  className="mt-2 inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-mono font-medium transition-transform hover:scale-105 active:scale-95"
+                  className="mt-2 inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-xs font-mono tracking-[0.04em] border transition-transform hover:scale-105 active:scale-95"
                   style={{
-                    background: 'linear-gradient(135deg, #EF476F 0%, #FF7B54 50%, #FFBE0B 100%)',
-                    color: '#181028',
-                    boxShadow: '0 10px 28px rgba(239, 71, 111, 0.4)',
+                    backgroundColor: '#D8B888',
+                    borderColor: '#D8B888',
+                    color: '#060709',
                   }}
                 >
                   <span>Start Running</span>
@@ -1177,21 +1203,29 @@ export function GiftGame({ onExit }: GiftGameProps) {
 
           {/* Game Over — Name Entry to Store Score */}
           {phase === 'gameover' && !showScoreboard && (
-            <div className="absolute inset-0 flex items-center justify-center bg-[#120D29]/68 backdrop-blur-sm p-4">
+            <div
+              className="absolute inset-0 flex items-center justify-center backdrop-blur-sm p-4"
+              style={{ backgroundColor: 'rgba(6, 7, 9, 0.72)' }}
+            >
               <div
-                className="w-full max-w-sm rounded-2xl p-5 sm:p-6 border text-center flex flex-col gap-3.5"
+                className="w-full max-w-sm rounded-xl p-5 sm:p-6 border text-center flex flex-col gap-3.5"
                 style={{
-                  backgroundColor: 'rgba(26, 19, 54, 0.92)',
-                  borderColor: 'rgba(255, 209, 102, 0.35)',
+                  backgroundColor: 'rgba(11, 14, 19, 0.94)',
+                  borderColor: 'rgba(216, 184, 136, 0.35)',
+                  color: '#F2EFE9',
                 }}
               >
                 <div className="flex flex-col items-center gap-1">
-                  <span className="text-xs font-mono uppercase tracking-widest text-[#FF70A6]">
-                    {score > bestScore && score > 0 ? '✨ New High Score ✨' : 'Tripped on a Gift!'}
+                  <span className="text-[11px] font-mono tracking-[0.08em] text-[#D8B888]">
+                    {score > bestScore && score > 0 ? '✨ New High Score ✨' : 'Tripped on a gift'}
                   </span>
                   <div
-                    className="text-4xl font-semibold tabular-nums"
-                    style={{ fontFamily: '"Fraunces", Georgia, serif', color: '#FFE49E' }}
+                    className="text-5xl font-light tabular-nums"
+                    style={{
+                      fontFamily: '"Fraunces", Georgia, serif',
+                      fontVariationSettings: "'wght' 340, 'opsz' 144",
+                      color: '#F2EFE9',
+                    }}
                   >
                     {score}
                   </div>
@@ -1201,7 +1235,7 @@ export function GiftGame({ onExit }: GiftGameProps) {
                   <form onSubmit={handleSaveScore} className="flex flex-col gap-2.5">
                     <label
                       htmlFor="gift-game-player-name"
-                      className="text-xs font-mono text-white/80"
+                      className="text-[11.5px] font-mono text-[#F2EFE9]/75"
                     >
                       Enter your name to save your score:
                     </label>
@@ -1213,15 +1247,15 @@ export function GiftGame({ onExit }: GiftGameProps) {
                       value={playerName}
                       onChange={(e) => setPlayerName(e.target.value)}
                       placeholder="Your name..."
-                      className="w-full rounded-xl px-3.5 py-2 text-sm font-mono bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-[#FFD166]"
+                      className="w-full rounded-lg px-3.5 py-2 text-xs font-mono bg-white/5 border border-white/15 text-[#F2EFE9] placeholder:text-white/35 focus:outline-none focus:border-[#D8B888]"
                     />
                     <div className="flex items-center gap-2 mt-1">
                       <button
                         type="submit"
-                        className="flex-1 rounded-full py-2 text-xs font-mono font-medium transition-transform hover:scale-[1.02] active:scale-95"
+                        className="flex-1 rounded-full py-2 text-xs font-mono transition-transform hover:scale-[1.02] active:scale-95"
                         style={{
-                          background: 'linear-gradient(135deg, #06D6A0 0%, #3A86FF 100%)',
-                          color: '#0D1321',
+                          backgroundColor: '#D8B888',
+                          color: '#060709',
                         }}
                       >
                         Save Score
@@ -1229,7 +1263,7 @@ export function GiftGame({ onExit }: GiftGameProps) {
                       <button
                         type="button"
                         onClick={startRun}
-                        className="rounded-full px-4 py-2 text-xs font-mono border border-white/20 bg-white/5 hover:bg-white/15"
+                        className="rounded-full px-4 py-2 text-xs font-mono border border-white/15 bg-white/5 text-[#F2EFE9] hover:border-[#D8B888]/60"
                       >
                         Retry
                       </button>
@@ -1237,18 +1271,17 @@ export function GiftGame({ onExit }: GiftGameProps) {
                   </form>
                 ) : (
                   <div className="flex flex-col gap-3">
-                    <p className="text-xs font-mono text-[#06D6A0]">
-                      Score saved to the scoreboard! 🎉
+                    <p className="text-[11.5px] font-mono text-[#D8B888]">
+                      Score saved to the scoreboard.
                     </p>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={startRun}
-                        className="flex-1 rounded-full py-2.5 text-xs font-mono font-medium transition-transform hover:scale-[1.02] active:scale-95"
+                        className="flex-1 rounded-full py-2 text-xs font-mono transition-transform hover:scale-[1.02] active:scale-95"
                         style={{
-                          background:
-                            'linear-gradient(135deg, #EF476F 0%, #FF7B54 50%, #FFBE0B 100%)',
-                          color: '#181028',
+                          backgroundColor: '#D8B888',
+                          color: '#060709',
                         }}
                       >
                         Play Again
@@ -1256,7 +1289,7 @@ export function GiftGame({ onExit }: GiftGameProps) {
                       <button
                         type="button"
                         onClick={() => setShowScoreboard(true)}
-                        className="rounded-full px-4 py-2.5 text-xs font-mono border border-[#FFD166]/45 bg-[#FFD166]/15 text-[#FFE49E] hover:bg-[#FFD166]/25"
+                        className="rounded-full px-4 py-2 text-xs font-mono border border-[#D8B888]/45 bg-[#D8B888]/10 text-[#D8B888] hover:bg-[#D8B888]/20"
                       >
                         🏆 Board
                       </button>
@@ -1269,34 +1302,42 @@ export function GiftGame({ onExit }: GiftGameProps) {
 
           {/* Scoreboard Overlay */}
           {showScoreboard && (
-            <div className="absolute inset-0 flex items-center justify-center bg-[#120D29]/82 backdrop-blur-md p-4">
+            <div
+              className="absolute inset-0 flex items-center justify-center backdrop-blur-md p-4"
+              style={{ backgroundColor: 'rgba(6, 7, 9, 0.8)' }}
+            >
               <div
-                className="w-full max-w-md max-h-full rounded-2xl p-5 border flex flex-col gap-3"
+                className="w-full max-w-md max-h-full rounded-xl p-5 border flex flex-col gap-3"
                 style={{
-                  backgroundColor: 'rgba(22, 16, 48, 0.96)',
-                  borderColor: 'rgba(255, 209, 102, 0.35)',
+                  backgroundColor: 'rgba(11, 14, 19, 0.96)',
+                  borderColor: 'rgba(216, 184, 136, 0.35)',
+                  color: '#F2EFE9',
                 }}
               >
                 <div className="flex items-center justify-between">
                   <h2
-                    className="text-xl font-medium flex items-center gap-2"
-                    style={{ fontFamily: '"Fraunces", Georgia, serif', color: '#FFE49E' }}
+                    className="text-2xl font-light tracking-[-0.02em] flex items-center gap-2"
+                    style={{
+                      fontFamily: '"Fraunces", Georgia, serif',
+                      fontVariationSettings: "'wght' 340, 'opsz' 72",
+                      color: '#F2EFE9',
+                    }}
                   >
                     <span aria-hidden="true">🏆</span>
-                    <span>Gift Game Scoreboard</span>
+                    <span>Scoreboard</span>
                   </h2>
                   <button
                     type="button"
                     onClick={() => setShowScoreboard(false)}
-                    className="rounded-full px-2.5 py-1 text-xs font-mono bg-white/10 hover:bg-white/20"
+                    className="rounded-full px-3 py-1 text-[11px] font-mono border border-white/15 bg-white/5 hover:border-[#D8B888]/50"
                   >
                     Close
                   </button>
                 </div>
 
                 {scores.length === 0 ? (
-                  <p className="py-8 text-center text-xs font-mono text-white/60">
-                    No scores yet — jump some gifts to claim #1!
+                  <p className="py-8 text-center text-[11.5px] font-mono text-white/55">
+                    No scores yet — jump some gifts to claim #1.
                   </p>
                 ) : (
                   <ol className="flex-1 overflow-y-auto divide-y divide-white/10 pr-1">
@@ -1315,9 +1356,9 @@ export function GiftGame({ onExit }: GiftGameProps) {
                               ? '🥉'
                               : `${idx + 1}.`}
                           </span>
-                          <span className="truncate text-white/90">{entry.name}</span>
+                          <span className="truncate text-[#F2EFE9]/90">{entry.name}</span>
                         </div>
-                        <span className="tabular-nums font-medium text-[#FFE49E] ml-3">
+                        <span className="tabular-nums text-[#D8B888] ml-3">
                           {entry.score}
                         </span>
                       </li>
@@ -1330,7 +1371,7 @@ export function GiftGame({ onExit }: GiftGameProps) {
                     <button
                       type="button"
                       onClick={() => setScores(clearScores())}
-                      className="text-[11px] font-mono text-white/45 hover:text-[#EF476F] transition-colors"
+                      className="text-[11px] font-mono text-white/40 hover:text-[#EF476F] transition-colors"
                     >
                       Clear scores
                     </button>
@@ -1343,7 +1384,11 @@ export function GiftGame({ onExit }: GiftGameProps) {
                       setShowScoreboard(false);
                       if (phase === 'gameover') startRun();
                     }}
-                    className="rounded-full px-4 py-1.5 text-xs font-mono bg-[#06D6A0]/20 border border-[#06D6A0]/45 text-[#06D6A0] hover:bg-[#06D6A0]/30"
+                    className="rounded-full px-4 py-1.5 text-xs font-mono"
+                    style={{
+                      backgroundColor: '#D8B888',
+                      color: '#060709',
+                    }}
                   >
                     {phase === 'gameover' ? 'Play Again' : 'Back to Game'}
                   </button>
@@ -1354,7 +1399,10 @@ export function GiftGame({ onExit }: GiftGameProps) {
         </div>
 
         {/* Subtle Bottom Controls Hint */}
-        <p className="text-[11px] font-mono text-white/55 text-center">
+        <p
+          className="text-[11px] font-mono tracking-[0.03em] text-center"
+          style={{ color: 'var(--ink-muted)' }}
+        >
           Space / ↑ / Tap to jump · ↓ for fast drop · Scores saved locally
         </p>
       </main>

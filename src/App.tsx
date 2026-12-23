@@ -111,18 +111,14 @@ export function App() {
     setChaosIndex((prev) => (prev + 1) % CHAOS_WHISPERS.length);
   }, []);
 
-  if (route === 'gift-game') {
-    return <GiftGame onExit={exitGiftGame} />;
-  }
-
   return (
     <div
       className="relative w-full h-[100dvh] overflow-hidden"
       onDoubleClick={() => {
-        if (zeroGravity) setZeroGravity(false);
+        if (route === 'home' && zeroGravity) setZeroGravity(false);
       }}
     >
-      {/* Interactive WebGL Aurora & 60fps Frost Particle / Hold-to-Bloom Canvas */}
+      {/* Shared Interactive WebGL Aurora & Frost Backdrop */}
       <SolsticeCanvas
         theme={theme}
         solsticeEnabled={solsticeEnabled}
@@ -130,53 +126,59 @@ export function App() {
         onFirstBloom={handleFirstBloom}
       />
 
-      {/* Subtle architectural hairline frame */}
+      {/* Shared subtle architectural hairline frame */}
       <div
         aria-hidden="true"
         className="hairline-frame fixed inset-3 sm:inset-5 md:inset-6 z-10 pointer-events-none rounded-[2px]"
       />
 
-      {/* Asymmetric Editorial Spatial Stage */}
-      <main className="relative z-20 w-full h-full pointer-events-none">
-        {/* Left Architectural Axis: Slender Brush-Calligraphy Traditional Mongolian Script (ᠭᠠᠩᠵᠣᠷᠢᠭ) */}
-        <div className="fixed left-7 sm:left-12 md:left-16 top-1/2 -translate-y-1/2 z-20">
-          <MongolianScript ready={introReady} reducedMotion={reducedMotion} />
-        </div>
+      {route === 'gift-game' ? (
+        <GiftGame theme={theme} onExit={exitGiftGame} />
+      ) : (
+        <>
+          {/* Asymmetric Editorial Spatial Stage */}
+          <main className="relative z-20 w-full h-full pointer-events-none">
+            {/* Left Architectural Axis: Slender Brush-Calligraphy Traditional Mongolian Script (ᠭᠠᠩᠵᠣᠷᠢᠭ) */}
+            <div className="fixed left-7 sm:left-12 md:left-16 top-1/2 -translate-y-1/2 z-20">
+              <MongolianScript ready={introReady} reducedMotion={reducedMotion} />
+            </div>
 
-        {/* Lower-Right Editorial Anchor: Lowercase "ganzo" Wordmark (double-click for zero-gravity!) */}
-        <div className="fixed bottom-14 sm:bottom-16 md:bottom-20 right-7 sm:right-12 md:right-16 z-20">
-          <HeroWordmark
-            ready={introReady}
-            reducedMotion={reducedMotion}
+            {/* Lower-Right Editorial Anchor: Lowercase "ganzo" Wordmark (double-click for zero-gravity!) */}
+            <div className="fixed bottom-14 sm:bottom-16 md:bottom-20 right-7 sm:right-12 md:right-16 z-20">
+              <HeroWordmark
+                ready={introReady}
+                reducedMotion={reducedMotion}
+                zeroGravity={zeroGravity}
+                onToggleZeroGravity={handleToggleZeroGravity}
+                onLetterCollision={handleLetterCollision}
+              />
+            </div>
+          </main>
+
+          {/* Hidden Creative Portal to Gift Game nestled on bottom hairline */}
+          <HiddenGiftPortal ready={introReady} onOpenGame={openGiftGame} />
+
+          {/* Floating Corner Micro-HUD */}
+          <HudOverlay
+            theme={theme}
+            solsticeEnabled={solsticeEnabled}
+            hintDismissed={hintDismissed}
             zeroGravity={zeroGravity}
-            onToggleZeroGravity={handleToggleZeroGravity}
-            onLetterCollision={handleLetterCollision}
+            chaosMessage={CHAOS_WHISPERS[chaosIndex]}
+            ready={introReady}
+            onToggleTheme={toggleTheme}
+            onToggleSolstice={handleToggleSolstice}
+            onTriggerZeroGravity={handleToggleZeroGravity}
+            onRestoreGravity={handleRestoreGravity}
           />
-        </div>
-      </main>
 
-      {/* Hidden Creative Portal to Gift Game nestled on bottom hairline */}
-      <HiddenGiftPortal ready={introReady} onOpenGame={openGiftGame} />
+          {/* Choreographed Minimal Preloader */}
+          <Preloader reducedMotion={reducedMotion} onComplete={handleIntroComplete} />
 
-      {/* Floating Corner Micro-HUD */}
-      <HudOverlay
-        theme={theme}
-        solsticeEnabled={solsticeEnabled}
-        hintDismissed={hintDismissed}
-        zeroGravity={zeroGravity}
-        chaosMessage={CHAOS_WHISPERS[chaosIndex]}
-        ready={introReady}
-        onToggleTheme={toggleTheme}
-        onToggleSolstice={handleToggleSolstice}
-        onTriggerZeroGravity={handleToggleZeroGravity}
-        onRestoreGravity={handleRestoreGravity}
-      />
-
-      {/* Choreographed Minimal Preloader */}
-      <Preloader reducedMotion={reducedMotion} onComplete={handleIntroComplete} />
-
-      {/* Desktop Tactile Custom Cursor */}
-      <CustomCursor reducedMotion={reducedMotion} />
+          {/* Desktop Tactile Custom Cursor */}
+          <CustomCursor reducedMotion={reducedMotion} />
+        </>
+      )}
 
       {/* Graceful CSS fallback circular wipe for browsers without View Transitions API */}
       {fallbackWipe?.active && (
