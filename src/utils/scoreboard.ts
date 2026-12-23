@@ -136,6 +136,20 @@ async function fetchWithTimeout(url: string, init: RequestInit): Promise<Respons
   }
 }
 
+function getSupabaseHeaders(withJson = false): Record<string, string> {
+  const headers: Record<string, string> = {
+    apikey: SUPABASE_ANON_KEY,
+  };
+  // Legacy anon JWT keys expect Authorization: Bearer; new sb_publishable_ keys only need apikey
+  if (SUPABASE_ANON_KEY.startsWith('eyJ')) {
+    headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
+  }
+  if (withJson) {
+    headers['Content-Type'] = 'application/json';
+  }
+  return headers;
+}
+
 /**
  * Fetches global Top 10 scores from Supabase free tier.
  * Automatically falls back to localStorage if unconfigured, offline,
@@ -151,10 +165,7 @@ export async function fetchScores(): Promise<LoadScoresResult> {
       `${SUPABASE_URL}/rest/v1/gift_game_scores?select=name_key,display_name,score,updated_at&order=score.desc,updated_at.asc&limit=${MAX_HIGH_SCORES}`,
       {
         method: 'GET',
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        },
+        headers: getSupabaseHeaders(false),
       }
     );
 
@@ -203,11 +214,7 @@ export async function saveScore(name: string, score: number): Promise<SaveScoreR
       `${SUPABASE_URL}/rest/v1/rpc/submit_gift_score`,
       {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        },
+        headers: getSupabaseHeaders(true),
         body: JSON.stringify({
           p_name: cleanName,
           p_score: safeScore,
