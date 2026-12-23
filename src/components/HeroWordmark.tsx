@@ -5,6 +5,7 @@ interface HeroWordmarkProps {
   ready: boolean;
   reducedMotion: boolean;
   zeroGravity: boolean;
+  suppressHover?: boolean;
   onToggleZeroGravity: () => void;
   onLetterCollision?: () => void;
 }
@@ -40,6 +41,7 @@ export function HeroWordmark({
   ready,
   reducedMotion,
   zeroGravity,
+  suppressHover = false,
   onToggleZeroGravity,
   onLetterCollision,
 }: HeroWordmarkProps) {
@@ -48,6 +50,7 @@ export function HeroWordmark({
   const hasRevealedRef = useRef(false);
   const lastTouchTapRef = useRef(0);
   const zeroGravityRef = useRef(zeroGravity);
+  const suppressHoverRef = useRef(suppressHover);
   const prevZeroGravityRef = useRef(zeroGravity);
   const onCollisionRef = useRef(onLetterCollision);
   onCollisionRef.current = onLetterCollision;
@@ -57,6 +60,10 @@ export function HeroWordmark({
   useEffect(() => {
     zeroGravityRef.current = zeroGravity;
   }, [zeroGravity]);
+
+  useEffect(() => {
+    suppressHoverRef.current = suppressHover;
+  }, [suppressHover]);
 
   // Initial masked state before intro finishes
   useEffect(() => {
@@ -131,6 +138,12 @@ export function HeroWordmark({
     let lastBounceNoteTime = 0;
 
     const onPointerMove = (e: PointerEvent) => {
+      const overPortal =
+        e.target instanceof Element && Boolean(e.target.closest('[data-gift-portal="true"]'));
+      if (overPortal) {
+        pointer.active = false;
+        return;
+      }
       if (pointer.active) {
         pointer.vx = Math.max(-28, Math.min(28, (e.clientX - pointer.x) * 0.65));
         pointer.vy = Math.max(-28, Math.min(28, (e.clientY - pointer.y) * 0.65));
@@ -305,7 +318,7 @@ export function HeroWordmark({
         const st = states[i];
 
         if (!isZeroG) {
-          if (pointer.active) {
+          if (pointer.active && !suppressHoverRef.current) {
             const rect = el.getBoundingClientRect();
             const cx = rect.left + rect.width * 0.5;
             const cy = rect.top + rect.height * 0.5;

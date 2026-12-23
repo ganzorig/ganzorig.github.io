@@ -39,6 +39,7 @@ export function App() {
   const [introReady, setIntroReady] = useState(() => getRouteFromHash() !== 'home');
   const [hintDismissed, setHintDismissed] = useState(false);
   const [zeroGravity, setZeroGravity] = useState(false);
+  const [giftPortalHover, setGiftPortalHover] = useState(false);
   const [chaosIndex, setChaosIndex] = useState(0);
   const lastBgTapRef = useRef(0);
 
@@ -181,11 +182,16 @@ export function App() {
 
             {/* Lower-Right Editorial Anchor: Lowercase "ganzo" Wordmark + Nearby Hidden Gift Portal */}
             <div className="fixed bottom-14 sm:bottom-16 md:bottom-20 right-7 sm:right-12 md:right-16 z-20">
-              <HiddenGiftPortal ready={introReady} onOpenGame={openGiftGame} />
+              <HiddenGiftPortal
+                ready={introReady}
+                onOpenGame={openGiftGame}
+                onHoverChange={setGiftPortalHover}
+              />
               <HeroWordmark
                 ready={introReady}
                 reducedMotion={reducedMotion}
                 zeroGravity={zeroGravity}
+                suppressHover={giftPortalHover}
                 onToggleZeroGravity={handleToggleZeroGravity}
                 onLetterCollision={handleLetterCollision}
               />
