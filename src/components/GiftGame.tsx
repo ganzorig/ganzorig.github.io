@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ThemeMode } from '../hooks/useThemeTransition';
 import {
   fetchScores,
   getLastPlayerName,
@@ -10,8 +11,6 @@ import {
   type StorageMode,
 } from '../utils/scoreboard';
 
-import type { ThemeMode } from '../hooks/useThemeTransition';
-
 interface GiftGameProps {
   theme: ThemeMode;
   onExit: () => void;
@@ -20,8 +19,9 @@ interface GiftGameProps {
 type GamePhase = 'ready' | 'playing' | 'gameover';
 
 interface GiftPalette {
-  box: string;
-  shade: string;
+  front: string;
+  side: string;
+  top: string;
   ribbon: string;
   bow: string;
 }
@@ -38,24 +38,28 @@ interface GiftObstacle {
   bobPhase?: number;
 }
 
-interface Particle {
+interface PaperScrap {
   x: number;
   y: number;
   vx: number;
   vy: number;
   size: number;
+  rot: number;
+  vRot: number;
   color: string;
   life: number;
   maxLife: number;
+  shape: 'diamond' | 'rect' | 'tri';
 }
 
 interface Snowflake {
   x: number;
   y: number;
-  r: number;
+  size: number;
   speedY: number;
   drift: number;
   phase: number;
+  rot: number;
 }
 
 interface SceneryProp {
@@ -66,17 +70,25 @@ interface SceneryProp {
   ornamentColor: string;
 }
 
+interface PaperBird {
+  x: number;
+  y: number;
+  speed: number;
+  wingPhase: number;
+  scale: number;
+}
+
+// Rich construction-paper holiday palettes (Tearaway-inspired warm cardstock tones)
 const GIFT_PALETTES: GiftPalette[] = [
-  { box: '#EF476F', shade: '#C93257', ribbon: '#FFD166', bow: '#FFE49E' }, // Ruby & Gold
-  { box: '#06D6A0', shade: '#04A77D', ribbon: '#FFF4E6', bow: '#FFD166' }, // Emerald & Cream
-  { box: '#3A86FF', shade: '#2563CC', ribbon: '#FFBE0B', bow: '#FF6B9D' }, // Sapphire & Marigold
-  { box: '#9B5DE5', shade: '#793EC4', ribbon: '#F15BB5', bow: '#FEE440' }, // Plum & Berry
-  { box: '#FF7B54', shade: '#D95A36', ribbon: '#06D6A0', bow: '#FFF4E6' }, // Tangerine & Mint
-  { box: '#F15BB5', shade: '#C93A91', ribbon: '#00F5D4', bow: '#FFF4E6' }, // Candy Rose & Aqua
+  { front: '#E63956', side: '#B5243D', top: '#F55B75', ribbon: '#FFD166', bow: '#FFE599' }, // Crimson & Gold
+  { front: '#11B58C', side: '#0B8768', top: '#2BD4A9', ribbon: '#FFF6E8', bow: '#FFD166' }, // Emerald & Cream
+  { front: '#3B82F6', side: '#2359B8', top: '#60A5FA', ribbon: '#FFBE0B', bow: '#FF6B9D' }, // Cobalt & Marigold
+  { front: '#9348D6', side: '#6B2CA8', top: '#B16CEB', ribbon: '#FF70A6', bow: '#FFE66D' }, // Plum & Rose
+  { front: '#F26B3A', side: '#C24A20', top: '#FF8A5C', ribbon: '#11B58C', bow: '#FFF6E8' }, // Tangerine & Mint
+  { front: '#E84A97', side: '#B52E70', top: '#FA73B5', ribbon: '#38BDF8', bow: '#FFF6E8' }, // Berry & Ice
 ];
 
-const FAIRY_LIGHT_COLORS = ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4', '#FF70A6', '#06D6A0'];
-
+const GARLAND_COLORS = ['#E63956', '#FFD166', '#11B58C', '#3B82F6', '#FF70A6', '#F26B3A'];
 const RUNNER_CALLOUTS = ['Ella on the run!', 'Amelia on the run!'] as const;
 
 const BASE_SPEED = 330;
@@ -84,7 +96,31 @@ const MAX_SPEED = 860;
 const GRAVITY = 2150;
 const JUMP_VELOCITY = -760;
 
-// Tiny Web Audio synthesizer for crisp festive sound effects (zero asset files)
+// Create a lightweight offscreen cardstock paper-grain tile once
+function createPaperPattern(ctx: CanvasRenderingContext2D): CanvasPattern | null {
+  try {
+    const tile = document.createElement('canvas');
+    tile.width = 64;
+    tile.height = 64;
+    const tctx = tile.getContext('2d');
+    if (!tctx) return null;
+
+    for (let i = 0; i < 140; i++) {
+      const x = Math.random() * 64;
+      const y = Math.random() * 64;
+      const w = 1 + Math.random() * 2;
+      const h = 1 + Math.random() * 2;
+      tctx.fillStyle =
+        i % 2 === 0 ? 'rgba(255, 250, 240, 0.035)' : 'rgba(10, 12, 18, 0.04)';
+      tctx.fillRect(x, y, w, h);
+    }
+    return ctx.createPattern(tile, 'repeat');
+  } catch {
+    return null;
+  }
+}
+
+// Tiny Web Audio synthesizer for crisp festive sound effects
 function playTone(
   type: 'jump' | 'milestone' | 'gameover',
   muted: boolean,
@@ -161,7 +197,6 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
   const [muted, setMuted] = useState(false);
   const touchStartYRef = useRef<number | null>(null);
 
-  // Load global leaderboard on mount (falls back to localStorage automatically)
   useEffect(() => {
     let active = true;
     fetchScores().then((res) => {
@@ -179,8 +214,8 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
   const gameRef = useRef({
     phase: 'ready' as GamePhase,
     width: 960,
-    height: 440,
-    groundY: 368,
+    height: 460,
+    groundY: 382,
     speed: BASE_SPEED,
     distance: 0,
     score: 0,
@@ -188,10 +223,10 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
     milestoneBanner: { text: '', timer: 0 },
     player: {
       x: 112,
-      y: 368,
+      y: 382,
       vy: 0,
-      width: 36,
-      height: 54,
+      width: 40,
+      height: 58,
       onGround: true,
       runPhase: 0,
       scarfPhase: 0,
@@ -199,9 +234,10 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
     },
     obstacles: [] as GiftObstacle[],
     nextSpawnIn: 1.0,
-    particles: [] as Particle[],
+    scraps: [] as PaperScrap[],
     snowflakes: [] as Snowflake[],
     props: [] as SceneryProp[],
+    birds: [] as PaperBird[],
     muted: false,
   });
 
@@ -209,22 +245,26 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
     gameRef.current.muted = muted;
   }, [muted]);
 
-  const spawnBurst = useCallback((x: number, y: number, count: number, colorful: boolean) => {
+  const spawnPaperBurst = useCallback((x: number, y: number, count: number, colorful: boolean) => {
     const g = gameRef.current;
+    const shapes: PaperScrap['shape'][] = ['diamond', 'rect', 'tri'];
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const spd = 60 + Math.random() * 210;
-      g.particles.push({
+      const spd = 70 + Math.random() * 210;
+      g.scraps.push({
         x,
         y,
         vx: Math.cos(angle) * spd,
-        vy: Math.sin(angle) * spd - 90,
-        size: colorful ? 3 + Math.random() * 4 : 2 + Math.random() * 2.5,
+        vy: Math.sin(angle) * spd - 110,
+        size: colorful ? 4 + Math.random() * 4.5 : 3 + Math.random() * 2.5,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 14,
         color: colorful
-          ? FAIRY_LIGHT_COLORS[i % FAIRY_LIGHT_COLORS.length]
-          : 'rgba(255, 250, 245, 0.9)',
+          ? GARLAND_COLORS[i % GARLAND_COLORS.length]
+          : '#F7F3EB',
         life: 0,
-        maxLife: 0.45 + Math.random() * 0.45,
+        maxLife: 0.48 + Math.random() * 0.45,
+        shape: shapes[i % shapes.length],
       });
     }
   }, []);
@@ -239,7 +279,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
     const callout = RUNNER_CALLOUTS[Math.floor(Math.random() * RUNNER_CALLOUTS.length)];
     g.milestoneBanner = { text: callout, timer: 1.85 };
     g.obstacles = [];
-    g.particles = [];
+    g.scraps = [];
     g.nextSpawnIn = 0.85;
     g.player.y = g.groundY;
     g.player.vy = 0;
@@ -265,10 +305,10 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
       g.player.vy = JUMP_VELOCITY;
       g.player.onGround = false;
       g.player.coyoteTimer = 0;
-      spawnBurst(g.player.x + 12, g.groundY - 2, 8, false);
+      spawnPaperBurst(g.player.x + 14, g.groundY - 2, 7, false);
       playTone('jump', g.muted, audioCtxRef);
     }
-  }, [startRun, spawnBurst]);
+  }, [startRun, spawnPaperBurst]);
 
   const triggerFastFall = useCallback(() => {
     const g = gameRef.current;
@@ -277,7 +317,6 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
     }
   }, []);
 
-  // Keyboard controls (disabled while typing name in input)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -306,7 +345,6 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [triggerJump, triggerFastFall, startRun, scoreSaved, showScoreboard]);
 
-  // Focus name input automatically on game over
   useEffect(() => {
     if (phase === 'gameover' && !scoreSaved) {
       const id = window.setTimeout(() => {
@@ -338,7 +376,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
     }
   };
 
-  // Main 60fps Canvas Game Loop
+  // Main 60fps Papercraft Diorama Canvas Loop
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -346,33 +384,49 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
     if (!ctx) return;
 
     const g = gameRef.current;
+    const paperPattern = createPaperPattern(ctx);
 
     const initScenery = (w: number, h: number) => {
-      g.snowflakes = Array.from({ length: 65 }, () => ({
+      // Significantly reduced snowflake count on mobile for clean readability
+      const isMobile = w < 640;
+      const snowCount = isMobile ? 16 : 44;
+
+      g.snowflakes = Array.from({ length: snowCount }, () => ({
         x: Math.random() * w,
         y: Math.random() * h,
-        r: 1 + Math.random() * 2.6,
-        speedY: 18 + Math.random() * 38,
-        drift: 0.4 + Math.random() * 1.1,
+        size: isMobile ? 2.2 + Math.random() * 2.2 : 2.2 + Math.random() * 3.0,
+        speedY: 18 + Math.random() * 32,
+        drift: 0.4 + Math.random() * 1.0,
         phase: Math.random() * Math.PI * 2,
+        rot: Math.random() * Math.PI,
       }));
 
-      g.props = Array.from({ length: 12 }, (_, i) => ({
-        x: (w / 9) * i + Math.random() * 55,
-        scale: i % 2 === 0 ? 0.68 + Math.random() * 0.2 : 0.92 + Math.random() * 0.26,
+      const propCount = isMobile ? 8 : 12;
+      g.props = Array.from({ length: propCount }, (_, i) => ({
+        x: (w / (propCount - 2)) * i + Math.random() * 48,
+        scale: i % 2 === 0 ? 0.68 + Math.random() * 0.18 : 0.92 + Math.random() * 0.24,
         layer: (i % 2) as 0 | 1,
         kind: i % 3 === 1 ? 'ger' : 'tree',
-        ornamentColor: FAIRY_LIGHT_COLORS[i % FAIRY_LIGHT_COLORS.length],
+        ornamentColor: GARLAND_COLORS[i % GARLAND_COLORS.length],
+      }));
+
+      g.birds = Array.from({ length: isMobile ? 2 : 3 }, (_, i) => ({
+        x: w * (0.28 + i * 0.3) + Math.random() * 60,
+        y: h * (0.18 + i * 0.08),
+        speed: 22 + Math.random() * 18,
+        wingPhase: Math.random() * Math.PI * 2,
+        scale: 0.7 + Math.random() * 0.35,
       }));
     };
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const prevMobile = g.width < 640;
       g.width = Math.max(320, Math.floor(rect.width));
-      g.height = Math.max(280, Math.floor(rect.height));
-      g.groundY = Math.floor(g.height * 0.81);
-      g.player.x = Math.min(130, Math.max(64, Math.floor(g.width * 0.13)));
+      g.height = Math.max(320, Math.floor(rect.height));
+      g.groundY = Math.floor(g.height * 0.82);
+      g.player.x = Math.min(126, Math.max(52, Math.floor(g.width * 0.13)));
       if (g.player.onGround) {
         g.player.y = g.groundY;
       }
@@ -381,7 +435,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
       canvas.height = Math.floor(g.height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      if (g.snowflakes.length === 0) {
+      if (g.snowflakes.length === 0 || prevMobile !== (g.width < 640)) {
         initScenery(g.width, g.height);
       }
     };
@@ -393,12 +447,12 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
       const palette = GIFT_PALETTES[Math.floor(Math.random() * GIFT_PALETTES.length)];
       const roll = Math.random();
 
-      if (g.score > 160 && roll < 0.2) {
-        // Floating festive gift-balloon/ornament at jump height
+      if (g.score > 160 && roll < 0.22) {
+        // Winged origami flying gift (nod to Tearaway paper-plane aesthetic!)
         const size = 34;
         g.obstacles.push({
-          x: g.width + 40,
-          y: g.groundY - 58 - Math.random() * 26,
+          x: g.width + 44,
+          y: g.groundY - 62 - Math.random() * 28,
           width: size,
           height: size,
           palette,
@@ -406,13 +460,13 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
           bobPhase: Math.random() * Math.PI * 2,
         });
       } else if (g.score > 70 && roll < 0.48) {
-        // Stacked double colorful gift tower
+        // Stacked double papercraft gift tower
         const width = 38 + Math.floor(Math.random() * 8);
         const height = 56 + Math.floor(Math.random() * 10);
         const topPalette =
           GIFT_PALETTES[(GIFT_PALETTES.indexOf(palette) + 2) % GIFT_PALETTES.length];
         g.obstacles.push({
-          x: g.width + 40,
+          x: g.width + 44,
           y: g.groundY - height,
           width,
           height,
@@ -421,11 +475,11 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
           topPalette,
         });
       } else {
-        // Classic colorful wrapped gift box
-        const width = 32 + Math.floor(Math.random() * 18);
+        // Classic faceted folded-paper gift box
+        const width = 34 + Math.floor(Math.random() * 16);
         const height = 34 + Math.floor(Math.random() * 18);
         g.obstacles.push({
-          x: g.width + 40,
+          x: g.width + 44,
           y: g.groundY - height,
           width,
           height,
@@ -434,62 +488,145 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
       }
     };
 
-    const drawGiftBox = (
+    // Faceted 3D Papercraft Gift Box with folded bevel, cast shadow & curled ribbon bow
+    const drawPapercraftGift = (
       x: number,
       y: number,
       w: number,
       h: number,
-      p: GiftPalette
+      p: GiftPalette,
+      isFlying = false,
+      bobPhase = 0
     ) => {
-      // Soft snow shadow on ground
       ctx.save();
+      const sideW = Math.max(7, w * 0.24);
+      const frontW = w - sideW;
 
-      // Main box body
-      ctx.fillStyle = p.box;
+      // Diorama ground contact shadow
+      if (!isFlying) {
+        ctx.fillStyle = 'rgba(10, 18, 28, 0.24)';
+        ctx.beginPath();
+        ctx.moveTo(x - 3, y + h);
+        ctx.lineTo(x + w + 8, y + h);
+        ctx.lineTo(x + w + 4, y + h + 5);
+        ctx.lineTo(x - 1, y + h + 4);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        // Flapping folded-paper origami wings on flying gifts
+        const flap = Math.sin(bobPhase * 2.2) * 8;
+        ctx.fillStyle = '#F7F3EB';
+        ctx.beginPath();
+        ctx.moveTo(x + 4, y + h * 0.42);
+        ctx.lineTo(x - 16, y + h * 0.12 - flap);
+        ctx.lineTo(x - 8, y + h * 0.62 - flap * 0.4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#DCD6CA';
+        ctx.beginPath();
+        ctx.moveTo(x + w - 2, y + h * 0.42);
+        ctx.lineTo(x + w + 16, y + h * 0.15 - flap);
+        ctx.lineTo(x + w + 8, y + h * 0.62 - flap * 0.4);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Main front cardstock face
+      ctx.fillStyle = p.front;
+      ctx.fillRect(x, y + 6, frontW, h - 6);
+
+      // Right folded shadow facet
+      ctx.fillStyle = p.side;
       ctx.beginPath();
-      ctx.roundRect(x, y, w, h, 5);
+      ctx.moveTo(x + frontW, y + 6);
+      ctx.lineTo(x + w, y + 2);
+      ctx.lineTo(x + w, y + h - 3);
+      ctx.lineTo(x + frontW, y + h);
+      ctx.closePath();
       ctx.fill();
 
-      // Side depth shading
-      ctx.fillStyle = p.shade;
+      // Subtle paper fold crease diagonal highlight on front face
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
       ctx.beginPath();
-      ctx.roundRect(x + w * 0.72, y, w * 0.28, h, [0, 5, 5, 0]);
+      ctx.moveTo(x, y + 6);
+      ctx.lineTo(x + frontW, y + 6);
+      ctx.lineTo(x, y + h);
+      ctx.closePath();
       ctx.fill();
 
-      // Lid overhang
-      ctx.fillStyle = p.box;
-      ctx.beginPath();
-      ctx.roundRect(x - 2, y, w + 4, Math.max(8, h * 0.22), 3);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(0,0,0,0.12)';
-      ctx.fillRect(x, y + Math.max(8, h * 0.22), w, 2);
+      // Folded lid overhang + crisp lid drop shadow
+      const lidH = Math.max(7, h * 0.2);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+      ctx.fillRect(x, y + 6 + lidH - 2, frontW, 3);
 
-      // Vertical & horizontal festive ribbons
-      const ribW = Math.max(5, w * 0.17);
+      ctx.fillStyle = p.top;
+      ctx.beginPath();
+      ctx.moveTo(x - 2, y + 6);
+      ctx.lineTo(x + frontW + 1, y + 6);
+      ctx.lineTo(x + w + 2, y + 1);
+      ctx.lineTo(x + 4, y + 1);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = p.front;
+      ctx.fillRect(x - 2, y + 6, frontW + 3, lidH - 2);
+      ctx.fillStyle = p.side;
+      ctx.beginPath();
+      ctx.moveTo(x + frontW + 1, y + 6);
+      ctx.lineTo(x + w + 2, y + 1);
+      ctx.lineTo(x + w + 2, y + lidH - 1);
+      ctx.lineTo(x + frontW + 1, y + 4 + lidH);
+      ctx.closePath();
+      ctx.fill();
+
+      // Construction-paper ribbons (front + side wrap)
+      const ribW = Math.max(5, frontW * 0.22);
+      const ribX = x + (frontW - ribW) * 0.5;
       ctx.fillStyle = p.ribbon;
-      ctx.fillRect(x + (w - ribW) / 2, y, ribW, h);
-      ctx.fillRect(x, y + h * 0.48, w, Math.max(4, h * 0.14));
+      ctx.fillRect(ribX, y + 6, ribW, h - 6);
+      ctx.fillRect(x, y + h * 0.52, frontW, Math.max(4, h * 0.13));
 
-      // Cute bow loops on top
-      const cx = x + w / 2;
-      ctx.strokeStyle = p.bow;
-      ctx.lineWidth = 2.6;
+      // Ribbon wrap on shaded side
+      ctx.fillStyle = p.bow;
       ctx.beginPath();
-      ctx.ellipse(cx - 6, y - 4, 6, 4, -0.35, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.moveTo(x + frontW, y + h * 0.52);
+      ctx.lineTo(x + w, y + h * 0.52 - 3);
+      ctx.lineTo(x + w, y + h * 0.52 + Math.max(4, h * 0.13) - 3);
+      ctx.lineTo(x + frontW, y + h * 0.52 + Math.max(4, h * 0.13));
+      ctx.closePath();
+      ctx.fill();
+
+      // Folded origami paper bow loops on top
+      const bx = x + frontW * 0.5 + 2;
+      const by = y + 3;
+      ctx.fillStyle = p.bow;
       ctx.beginPath();
-      ctx.ellipse(cx + 6, y - 4, 6, 4, 0.35, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx - 10, by - 7);
+      ctx.lineTo(bx - 6, by - 1);
+      ctx.lineTo(bx - 11, by + 2);
+      ctx.closePath();
+      ctx.fill();
 
       ctx.fillStyle = p.ribbon;
       ctx.beginPath();
-      ctx.arc(cx, y - 1, 3.2, 0, Math.PI * 2);
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx + 11, by - 7);
+      ctx.lineTo(bx + 7, by - 1);
+      ctx.lineTo(bx + 11, by + 2);
+      ctx.closePath();
       ctx.fill();
+
+      // Center folded ribbon knot
+      ctx.fillStyle = p.bow;
+      ctx.fillRect(bx - 2.5, by - 2.5, 5, 5);
 
       ctx.restore();
     };
 
-    const drawSmallGirl = (
+    // Tearaway-inspired Papercraft Girl (Envelope-folded cardstock head, rolled paper curls,
+    // teal torn-paper headband, pink paper-tape cheeks, folded winter tunic & paper scarf!)
+    const drawPapercraftGirl = (
       px: number,
       py: number,
       runPhase: number,
@@ -498,177 +635,260 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
       isGameOver: boolean
     ) => {
       ctx.save();
-      // py is the bottom of her boots (groundY when grounded)
-      const bob = onGround && !isGameOver ? Math.abs(Math.sin(runPhase)) * 3.5 : 0;
-      ctx.translate(px, py - bob);
+      const bob = onGround && !isGameOver ? Math.abs(Math.sin(runPhase)) * 4 : 0;
+      const tilt = !onGround ? -0.1 : isGameOver ? -0.18 : Math.sin(runPhase) * 0.04;
+      ctx.translate(px + 20, py - bob);
+      ctx.rotate(tilt);
+      ctx.translate(-20, 0);
 
-      // Ground contact shadow
+      // Crisp diorama cast shadow on snow
       if (onGround) {
-        ctx.fillStyle = 'rgba(18, 24, 48, 0.26)';
+        ctx.fillStyle = 'rgba(10, 18, 28, 0.28)';
         ctx.beginPath();
-        ctx.ellipse(18, bob + 1, 16, 4, 0, 0, Math.PI * 2);
+        ctx.moveTo(2, bob + 1);
+        ctx.lineTo(36, bob + 1);
+        ctx.lineTo(32, bob + 5);
+        ctx.lineTo(6, bob + 5);
+        ctx.closePath();
         ctx.fill();
       }
 
-      // Animated boots / legs
-      const stride = onGround && !isGameOver ? Math.sin(runPhase) * 9 : 6;
-      const backLift = onGround && !isGameOver ? Math.max(0, -Math.cos(runPhase)) * 4 : 4;
-      const frontLift = onGround && !isGameOver ? Math.max(0, Math.cos(runPhase)) * 4 : 6;
+      const stride = onGround && !isGameOver ? Math.sin(runPhase) * 10 : 7;
+      const backLift = onGround && !isGameOver ? Math.max(0, -Math.cos(runPhase)) * 5 : 4;
+      const frontLift = onGround && !isGameOver ? Math.max(0, Math.cos(runPhase)) * 5 : 7;
 
-      // Back leg + boot
-      ctx.strokeStyle = '#332940';
-      ctx.lineWidth = 4.2;
-      ctx.lineCap = 'round';
+      // Back folded-paper leg + white cardstock cuff boot
+      ctx.fillStyle = '#5E2B7A';
       ctx.beginPath();
-      ctx.moveTo(15, -14);
-      ctx.lineTo(14 - stride, -3 - backLift);
-      ctx.stroke();
-      ctx.fillStyle = '#5C3D2E';
-      ctx.beginPath();
-      ctx.roundRect(10 - stride, -6 - backLift, 9, 6, 3);
+      ctx.moveTo(14, -17);
+      ctx.lineTo(19, -17);
+      ctx.lineTo(17 - stride, -5 - backLift);
+      ctx.lineTo(12 - stride, -5 - backLift);
+      ctx.closePath();
       ctx.fill();
-
-      // Front leg + boot
+      // White folded paper boot
+      ctx.fillStyle = '#EFE9DD';
       ctx.beginPath();
-      ctx.moveTo(20, -14);
-      ctx.lineTo(20 + stride, -3 - frontLift);
-      ctx.stroke();
-      ctx.fillStyle = '#7A4E3A';
-      ctx.beginPath();
-      ctx.roundRect(17 + stride, -6 - frontLift, 9, 6, 3);
-      ctx.fill();
-
-      // Fluttering holiday scarf tail behind her
-      const wave1 = Math.sin(scarfPhase) * 4;
-      const wave2 = Math.cos(scarfPhase * 1.2) * 5;
-      ctx.strokeStyle = '#06D6A0';
-      ctx.lineWidth = 5;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(13, -33);
-      ctx.quadraticCurveTo(2, -31 + wave1, -10, -27 + wave2);
-      ctx.stroke();
-      // Gold stripe on scarf
-      ctx.strokeStyle = '#FFD166';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(10, -32.5);
-      ctx.quadraticCurveTo(1, -30.5 + wave1, -9, -27 + wave2);
-      ctx.stroke();
-
-      // Cozy ruby-red holiday A-line winter coat
-      ctx.fillStyle = '#EF476F';
-      ctx.beginPath();
-      ctx.moveTo(11, -34);
-      ctx.lineTo(25, -34);
-      ctx.lineTo(30, -12);
-      ctx.lineTo(6, -12);
+      ctx.moveTo(11 - stride, -7 - backLift);
+      ctx.lineTo(18 - stride, -7 - backLift);
+      ctx.lineTo(20 - stride, -1 - backLift);
+      ctx.lineTo(10 - stride, -1 - backLift);
       ctx.closePath();
       ctx.fill();
 
-      // White faux-fur coat hem & buttons
-      ctx.fillStyle = '#FFF8F0';
+      // Front folded-paper leg + sunlit white cardstock boot
+      ctx.fillStyle = '#7E3BA3';
       ctx.beginPath();
-      ctx.roundRect(5, -15, 26, 4.5, 2);
+      ctx.moveTo(19, -17);
+      ctx.lineTo(24, -17);
+      ctx.lineTo(25 + stride, -5 - frontLift);
+      ctx.lineTo(20 + stride, -5 - frontLift);
+      ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#FFD166';
+      ctx.fillStyle = '#FAF6EE';
       ctx.beginPath();
-      ctx.arc(20, -27, 1.5, 0, Math.PI * 2);
-      ctx.arc(21, -21, 1.5, 0, Math.PI * 2);
+      ctx.moveTo(19 + stride, -7 - frontLift);
+      ctx.lineTo(26 + stride, -7 - frontLift);
+      ctx.lineTo(29 + stride, -1 - frontLift);
+      ctx.lineTo(19 + stride, -1 - frontLift);
+      ctx.closePath();
       ctx.fill();
 
-      // Swinging arm with cozy mitten
-      const armSwing = onGround && !isGameOver ? -Math.sin(runPhase) * 7 : -9;
-      ctx.strokeStyle = '#D6385E';
-      ctx.lineWidth = 4.5;
+      // Multi-segment folded origami teal-and-gold holiday scarf trailing behind
+      const w1 = Math.sin(scarfPhase) * 4;
+      const w2 = Math.cos(scarfPhase * 1.15) * 5;
+      ctx.fillStyle = '#0B8768';
       ctx.beginPath();
-      ctx.moveTo(18, -30);
-      ctx.lineTo(23 + armSwing * 0.7, -21 + (onGround ? 0 : -6));
+      ctx.moveTo(13, -33);
+      ctx.lineTo(2, -31 + w1);
+      ctx.lineTo(-12, -26 + w2);
+      ctx.lineTo(-9, -20 + w2);
+      ctx.lineTo(4, -26 + w1);
+      ctx.lineTo(14, -28);
+      ctx.closePath();
+      ctx.fill();
+      // Sunlit upper fold of paper scarf
+      ctx.fillStyle = '#14B8A6';
+      ctx.beginPath();
+      ctx.moveTo(13, -33);
+      ctx.lineTo(2, -31 + w1);
+      ctx.lineTo(4, -28 + w1);
+      ctx.lineTo(14, -30);
+      ctx.closePath();
+      ctx.fill();
+
+      // Folded origami holiday tunic / winter coat (faceted ruby & plum paper panels)
+      ctx.fillStyle = '#B5243D'; // Shaded back fold
+      ctx.beginPath();
+      ctx.moveTo(11, -34);
+      ctx.lineTo(27, -34);
+      ctx.lineTo(31, -14);
+      ctx.lineTo(7, -14);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#E63956'; // Sunlit front paper fold
+      ctx.beginPath();
+      ctx.moveTo(12, -34);
+      ctx.lineTo(23, -34);
+      ctx.lineTo(26, -14);
+      ctx.lineTo(9, -14);
+      ctx.closePath();
+      ctx.fill();
+
+      // Teal paper belt sash + golden paper medallion (signature Tearaway detail!)
+      ctx.fillStyle = '#14B8A6';
+      ctx.fillRect(10, -24, 19, 4.5);
+      ctx.fillStyle = '#FFD166';
+      ctx.beginPath();
+      ctx.arc(15, -21.5, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#E84A97';
+      ctx.beginPath();
+      ctx.moveTo(15, -24.2);
+      ctx.lineTo(17.7, -21.5);
+      ctx.lineTo(15, -18.8);
+      ctx.lineTo(12.3, -21.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // White cut-paper fur trim along coat hem
+      ctx.fillStyle = '#FAF6EE';
+      ctx.fillRect(7, -16, 24, 3.5);
+
+      // Swinging folded-paper arm with golden cuff
+      const armSwing = onGround && !isGameOver ? -Math.sin(runPhase) * 8 : -9;
+      ctx.fillStyle = '#C92A47';
+      ctx.beginPath();
+      ctx.moveTo(19, -31);
+      ctx.lineTo(24, -31);
+      ctx.lineTo(27 + armSwing * 0.6, -21 + (onGround ? 0 : -5));
+      ctx.lineTo(22 + armSwing * 0.6, -21 + (onGround ? 0 : -5));
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#FFD166';
+      ctx.fillRect(22 + armSwing * 0.6, -22 + (onGround ? 0 : -5), 5.5, 3.5);
+
+      // Rolled crimson construction-paper hair curl hanging behind head
+      ctx.fillStyle = '#8F1D2C';
+      ctx.beginPath();
+      ctx.moveTo(9, -51);
+      ctx.lineTo(4, -36 + w1 * 0.3);
+      ctx.lineTo(12, -34 + w1 * 0.2);
+      ctx.lineTo(14, -48);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#C92A3E';
+      ctx.beginPath();
+      ctx.arc(7, -36 + w1 * 0.25, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Envelope-folded warm cardstock head (iconic boxy Tearaway silhouette!)
+      ctx.fillStyle = '#E6D6BC'; // Shaded underside/edge
+      ctx.beginPath();
+      ctx.moveTo(8, -54);
+      ctx.lineTo(32, -53);
+      ctx.lineTo(31, -35);
+      ctx.lineTo(10, -35);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#F7EFE0'; // Sunlit cream cardstock face
+      ctx.beginPath();
+      ctx.moveTo(9, -54);
+      ctx.lineTo(31, -53);
+      ctx.lineTo(30, -37);
+      ctx.lineTo(10, -37);
+      ctx.closePath();
+      ctx.fill();
+
+      // Crisp envelope triangle fold crease on forehead
+      ctx.strokeStyle = 'rgba(138, 108, 76, 0.38)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(10, -52);
+      ctx.lineTo(22, -44);
+      ctx.lineTo(31, -51);
       ctx.stroke();
-      ctx.fillStyle = '#FFD166';
+
+      // Tiny golden triangle folded-paper nose
+      ctx.fillStyle = '#F5B82E';
       ctx.beginPath();
-      ctx.arc(24 + armSwing * 0.7, -20 + (onGround ? 0 : -6), 3.3, 0, Math.PI * 2);
+      ctx.moveTo(23, -45.5);
+      ctx.lineTo(25.2, -42.5);
+      ctx.lineTo(21, -42.5);
+      ctx.closePath();
       ctx.fill();
 
-      // Scarf collar
-      ctx.fillStyle = '#06D6A0';
-      ctx.beginPath();
-      ctx.roundRect(10, -37, 17, 5.5, 3);
-      ctx.fill();
+      // Signature pink paper-tape blush rectangle on cheek
+      ctx.fillStyle = '#E85A9C';
+      ctx.save();
+      ctx.translate(27, -40);
+      ctx.rotate(-0.12);
+      ctx.fillRect(-3.8, -1.8, 7.2, 3.4);
+      ctx.restore();
 
-      // Dark flowing pigtail behind head
-      ctx.fillStyle = '#2B1E2E';
+      // Expressive cut-paper eye (big dark circle + bright white paper glint or X when bonked)
+      ctx.fillStyle = '#181424';
       ctx.beginPath();
-      ctx.ellipse(6, -42 + wave1 * 0.25, 6.5, 4.2, -0.35, 0, Math.PI * 2);
+      ctx.arc(25.5, -45.5, 4.1, 0, Math.PI * 2);
       ctx.fill();
-
-      // Head / face
-      ctx.fillStyle = '#FFE0C8';
-      ctx.beginPath();
-      ctx.arc(19, -45, 10.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Hair bangs
-      ctx.fillStyle = '#2B1E2E';
-      ctx.beginPath();
-      ctx.arc(18.5, -47, 10.5, Math.PI * 0.92, Math.PI * 1.95);
-      ctx.fill();
-
-      // Rosy winter cheek
-      ctx.fillStyle = 'rgba(255, 107, 139, 0.55)';
-      ctx.beginPath();
-      ctx.ellipse(23.5, -42.5, 2.6, 1.7, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Eyes & expression
-      ctx.fillStyle = '#1E152A';
       if (isGameOver) {
-        // Cute surprised X eye
-        ctx.strokeStyle = '#1E152A';
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = '#FAF6EE';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(21.5, -47.5);
-        ctx.lineTo(25, -44);
-        ctx.moveTo(25, -47.5);
-        ctx.lineTo(21.5, -44);
-        ctx.stroke();
-        // Little "o" mouth
-        ctx.beginPath();
-        ctx.arc(24.5, -40, 1.8, 0, Math.PI * 2);
+        ctx.moveTo(23.5, -47.5);
+        ctx.lineTo(27.5, -43.5);
+        ctx.moveTo(27.5, -47.5);
+        ctx.lineTo(23.5, -43.5);
         ctx.stroke();
       } else {
-        // Bright happy eye
-        ctx.beginPath();
-        ctx.arc(23.5, -45.5, 1.7, 0, Math.PI * 2);
-        ctx.fill();
         ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
-        ctx.arc(24, -46.1, 0.6, 0, Math.PI * 2);
+        ctx.arc(26.6, -46.5, 1.8, 0, Math.PI * 2);
         ctx.fill();
-
-        // Happy smile (or excited open smile while jumping)
-        ctx.strokeStyle = '#9E4B5A';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        if (!onGround) {
-          ctx.arc(24, -40.8, 2.1, 0, Math.PI);
-        } else {
-          ctx.arc(23.5, -41.5, 2.2, 0.15, Math.PI * 0.85);
-        }
-        ctx.stroke();
       }
 
-      // Festive knit beanie + bouncing white pom-pom
-      ctx.fillStyle = '#FFBE0B';
+      // Cute cut-paper smile
+      ctx.strokeStyle = '#6E2646';
+      ctx.lineWidth = 1.5;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(18, -50.5, 10.5, Math.PI, 0);
-      ctx.fill();
-      ctx.fillStyle = '#FFF8F0';
+      if (isGameOver) {
+        ctx.arc(23.5, -39.5, 1.8, 0, Math.PI * 2);
+      } else if (!onGround) {
+        ctx.arc(23, -40, 2.5, 0.1, Math.PI - 0.1);
+      } else {
+        ctx.moveTo(20.5, -40.2);
+        ctx.quadraticCurveTo(23.5, -37.8, 26, -40.4);
+      }
+      ctx.stroke();
+
+      // Teal torn-paper headband across top of head
+      ctx.fillStyle = '#FAF6EE';
+      ctx.fillRect(8, -56, 24, 5.5);
+      ctx.fillStyle = '#149E9B';
+      ctx.fillRect(8, -55, 24, 3.5);
+
+      // Rolled crimson paper-strip hair bangs (3 curled paper loops across crown!)
+      const rollColors = ['#A81D31', '#CC293F', '#E03A4F'];
+      for (let r = 0; r < 3; r++) {
+        ctx.fillStyle = rollColors[r];
+        ctx.beginPath();
+        ctx.roundRect(9 + r * 7.2, -62.5, 8.2, 7.2, [4, 4, 1, 1]);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,0.18)';
+        ctx.fillRect(15.5 + r * 7.2, -62, 1.4, 6.5);
+      }
+
+      // Tiny festive golden paper star / pom-pom accent on headband
+      ctx.fillStyle = '#FFD166';
       ctx.beginPath();
-      ctx.roundRect(7.5, -52.5, 21.5, 4.2, 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(17.5, -62.5 + wave1 * 0.2, 4.2, 0, Math.PI * 2);
+      ctx.moveTo(11, -55);
+      ctx.lineTo(13, -53);
+      ctx.lineTo(11, -51);
+      ctx.lineTo(9, -53);
+      ctx.closePath();
       ctx.fill();
 
       ctx.restore();
@@ -678,73 +898,131 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
       const { width: w, height: h, groundY } = g;
       const isLight = themeRef.current === 'light';
 
-      // Obsidian Solstice / Frost Paper sky matching the Home Page palette
+      // Obsidian Solstice / Frost Paper twilight sky
       const sky = ctx.createLinearGradient(0, 0, 0, groundY);
       if (isLight) {
-        sky.addColorStop(0, '#E8ECF0');
-        sky.addColorStop(0.55, '#D7E2EA');
-        sky.addColorStop(1, '#F0ECE4');
+        sky.addColorStop(0, '#E4E9EE');
+        sky.addColorStop(0.55, '#D4E0E8');
+        sky.addColorStop(1, '#EFEBE1');
       } else {
         sky.addColorStop(0, '#060709');
-        sky.addColorStop(0.48, '#0B1A22');
-        sky.addColorStop(0.82, '#123544');
-        sky.addColorStop(1, '#1E293B');
+        sky.addColorStop(0.45, '#0B1C24');
+        sky.addColorStop(0.8, '#133747');
+        sky.addColorStop(1, '#1E2F42');
       }
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, w, h);
 
-      // Soft Solstice aurora ribbon matching the home shader
-      const auroraGrad = ctx.createLinearGradient(0, h * 0.12, w, h * 0.48);
-      auroraGrad.addColorStop(0, isLight ? 'rgba(158, 123, 71, 0.08)' : 'rgba(18, 53, 68, 0.34)');
-      auroraGrad.addColorStop(0.5, isLight ? 'rgba(6, 214, 160, 0.08)' : 'rgba(6, 214, 160, 0.11)');
-      auroraGrad.addColorStop(1, isLight ? 'rgba(158, 123, 71, 0.08)' : 'rgba(216, 184, 136, 0.14)');
-      ctx.fillStyle = auroraGrad;
+      // Cut-paper folded aurora ribbon across the upper sky
+      ctx.save();
+      ctx.fillStyle = isLight ? 'rgba(158, 123, 71, 0.08)' : 'rgba(20, 184, 166, 0.12)';
       ctx.beginPath();
       ctx.moveTo(0, h * 0.34);
-      for (let x = 0; x <= w; x += 60) {
-        const y = h * 0.25 + Math.sin(x * 0.006 + now * 0.0012) * 26;
+      const segW = Math.max(70, w / 8);
+      for (let x = 0; x <= w + segW; x += segW) {
+        const y = h * 0.24 + Math.sin(x * 0.008 + now * 0.001) * 20;
         ctx.lineTo(x, y);
       }
-      ctx.lineTo(w, h * 0.52);
-      ctx.lineTo(0, h * 0.52);
+      ctx.lineTo(w, h * 0.44);
+      ctx.lineTo(0, h * 0.44);
       ctx.closePath();
       ctx.fill();
+      ctx.restore();
 
-      // Champagne Gold Solstice crescent moon
+      // Folded-paper crescent moon with soft diorama halo
       ctx.save();
       const moonX = w * 0.84;
       const moonY = h * 0.2;
       const moonGlow = ctx.createRadialGradient(moonX, moonY, 8, moonX, moonY, 54);
-      moonGlow.addColorStop(0, isLight ? 'rgba(158, 123, 71, 0.22)' : 'rgba(216, 184, 136, 0.32)');
+      moonGlow.addColorStop(0, isLight ? 'rgba(158, 123, 71, 0.2)' : 'rgba(216, 184, 136, 0.3)');
       moonGlow.addColorStop(1, 'rgba(216, 184, 136, 0)');
       ctx.fillStyle = moonGlow;
       ctx.beginPath();
       ctx.arc(moonX, moonY, 54, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = isLight ? '#9E7B47' : '#F2EFE9';
+      // Faceted polygonal paper moon
+      ctx.fillStyle = isLight ? '#B58E52' : '#F2EFE9';
       ctx.beginPath();
-      ctx.arc(moonX, moonY, 18, 0, Math.PI * 2);
+      ctx.arc(moonX, moonY, 17, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = isLight ? '#DCE5EC' : '#0A161D';
+      ctx.fillStyle = isLight ? '#D8E3EA' : '#0A1921';
       ctx.beginPath();
-      ctx.arc(moonX + 7, moonY - 4, 15, 0, Math.PI * 2);
+      ctx.arc(moonX + 7, moonY - 4, 14.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      // Distant snowy solstice hills
-      ctx.fillStyle = isLight ? 'rgba(17, 19, 23, 0.06)' : 'rgba(242, 239, 233, 0.07)';
+      // Tiny origami paper birds gliding across the sky (inspired by Tearaway silhouettes!)
+      g.birds.forEach((b) => {
+        const flap = Math.sin(b.wingPhase) * 5;
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.scale(b.scale, b.scale);
+        ctx.fillStyle = isLight ? 'rgba(17, 19, 23, 0.24)' : 'rgba(242, 239, 233, 0.28)';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-10, -5 + flap);
+        ctx.lineTo(-3, 2);
+        ctx.lineTo(10, -4 + flap);
+        ctx.lineTo(3, 3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Layer 1 (Far): Sharp faceted cut-paper winter mountain peaks
+      const farOffset = (g.distance * 0.05) % 240;
+      ctx.save();
+      for (let mx = -240 - farOffset; mx < w + 240; mx += 240) {
+        const peakY = groundY - 96;
+        // Left sunlit paper facet
+        ctx.fillStyle = isLight ? 'rgba(162, 180, 194, 0.45)' : 'rgba(25, 58, 74, 0.65)';
+        ctx.beginPath();
+        ctx.moveTo(mx, groundY);
+        ctx.lineTo(mx + 115, peakY);
+        ctx.lineTo(mx + 115, groundY);
+        ctx.closePath();
+        ctx.fill();
+        // Right shaded paper fold
+        ctx.fillStyle = isLight ? 'rgba(138, 158, 174, 0.45)' : 'rgba(15, 38, 50, 0.72)';
+        ctx.beginPath();
+        ctx.moveTo(mx + 115, peakY);
+        ctx.lineTo(mx + 240, groundY);
+        ctx.lineTo(mx + 115, groundY);
+        ctx.closePath();
+        ctx.fill();
+        // Cut-paper snow cap
+        ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.7)' : 'rgba(242, 239, 233, 0.22)';
+        ctx.beginPath();
+        ctx.moveTo(mx + 115, peakY);
+        ctx.lineTo(mx + 86, peakY + 26);
+        ctx.lineTo(mx + 115, peakY + 18);
+        ctx.lineTo(mx + 146, peakY + 28);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Layer 2 (Mid): Cut-paper rolling snow hill with diorama edge shadow
+      ctx.save();
+      ctx.fillStyle = isLight ? 'rgba(218, 228, 236, 0.78)' : 'rgba(20, 46, 58, 0.85)';
       ctx.beginPath();
       ctx.moveTo(0, groundY);
-      for (let x = 0; x <= w; x += 40) {
-        const y = groundY - 36 - Math.sin((x + g.distance * 0.08) * 0.008) * 22;
+      const hillStep = 55;
+      for (let x = 0; x <= w + hillStep; x += hillStep) {
+        const y = groundY - 30 - Math.sin((x + g.distance * 0.1) * 0.009) * 18;
         ctx.lineTo(x, y);
       }
       ctx.lineTo(w, groundY);
       ctx.closePath();
       ctx.fill();
+      // Crisp cardstock top rim highlight
+      ctx.strokeStyle = isLight ? 'rgba(255, 255, 255, 0.75)' : 'rgba(216, 184, 136, 0.16)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.restore();
 
-      // Grounded parallax evergreen pine trees & traditional Mongolian gers (yurts)
+      // Grounded Papercraft Evergreen Trees & Folded-Paper Mongolian Gers (Yurts)
       g.props.forEach((prop) => {
         const px = prop.x;
         const baseY = groundY + 1;
@@ -754,190 +1032,254 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
         ctx.scale(s, s);
 
         if (prop.kind === 'ger') {
-          // Cozy Mongolian Ger (Yurt) seated firmly on the snow
-          const alpha = prop.layer === 0 ? 0.68 : 0.94;
-          ctx.globalAlpha = alpha;
+          ctx.globalAlpha = prop.layer === 0 ? 0.78 : 0.98;
 
-          // Subtle snow shadow / drift anchoring base to ground
-          ctx.fillStyle = isLight ? 'rgba(17, 19, 23, 0.12)' : 'rgba(6, 7, 9, 0.38)';
+          // Diorama paper cast shadow
+          ctx.fillStyle = isLight ? 'rgba(17, 19, 23, 0.14)' : 'rgba(6, 7, 9, 0.42)';
           ctx.beginPath();
-          ctx.ellipse(0, 1, 31, 4.5, 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Warm hearth chimney & gentle drifting winter smoke
-          ctx.strokeStyle = isLight ? 'rgba(17, 19, 23, 0.28)' : 'rgba(242, 239, 233, 0.32)';
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.moveTo(6, -34);
-          ctx.lineTo(6, -45);
-          ctx.stroke();
-
-          // Soft curling smoke puffs
-          const smokeWave = Math.sin(now * 0.0022 + px * 0.05) * 4;
-          ctx.fillStyle = isLight ? 'rgba(17, 19, 23, 0.1)' : 'rgba(242, 239, 233, 0.16)';
-          ctx.beginPath();
-          ctx.arc(7 + smokeWave * 0.5, -51, 3.2, 0, Math.PI * 2);
-          ctx.arc(11 + smokeWave, -59, 4.5, 0, Math.PI * 2);
-          ctx.arc(16 + smokeWave * 1.2, -68, 5.2, 0, Math.PI * 2);
-          ctx.fill();
-
-          // White / warm bone felt cylindrical wall (hana)
-          ctx.fillStyle = isLight ? '#F8F6F1' : '#E8E3D9';
-          ctx.beginPath();
-          ctx.roundRect(-27, -21, 54, 21, [2, 2, 0, 0]);
-          ctx.fill();
-
-          // Subtle side shading for 3D roundness
-          ctx.fillStyle = isLight ? 'rgba(17, 19, 23, 0.07)' : 'rgba(18, 53, 68, 0.22)';
-          ctx.fillRect(15, -21, 12, 21);
-
-          // Conical felt dome roof (uni)
-          ctx.fillStyle = isLight ? '#FFFFFF' : '#F2EFE9';
-          ctx.beginPath();
-          ctx.moveTo(-29, -20);
-          ctx.quadraticCurveTo(-15, -34, -7, -36);
-          ctx.lineTo(7, -36);
-          ctx.quadraticCurveTo(15, -34, 29, -20);
+          ctx.moveTo(-30, 0);
+          ctx.lineTo(34, 0);
+          ctx.lineTo(28, 4.5);
+          ctx.lineTo(-26, 4.5);
           ctx.closePath();
           ctx.fill();
 
-          // Wooden crown ring (toono) at apex with warm interior glow
+          // Cut-paper chimney + origami geometric smoke puffs
+          ctx.fillStyle = isLight ? '#6B7280' : '#94A3B8';
+          ctx.fillRect(5, -45, 3, 12);
+          const sw = Math.sin(now * 0.0022 + px * 0.05) * 4;
+          ctx.fillStyle = isLight ? 'rgba(17, 19, 23, 0.12)' : 'rgba(242, 239, 233, 0.22)';
+          // Diamond-cut paper smoke scraps
+          [
+            { cx: 7 + sw * 0.5, cy: -52, r: 4 },
+            { cx: 12 + sw, cy: -60, r: 5 },
+            { cx: 18 + sw * 1.2, cy: -69, r: 5.5 },
+          ].forEach((sm) => {
+            ctx.beginPath();
+            ctx.moveTo(sm.cx, sm.cy - sm.r);
+            ctx.lineTo(sm.cx + sm.r, sm.cy);
+            ctx.lineTo(sm.cx, sm.cy + sm.r);
+            ctx.lineTo(sm.cx - sm.r, sm.cy);
+            ctx.closePath();
+            ctx.fill();
+          });
+
+          // Faceted cardstock cylindrical wall (left sunlit, center warm, right shaded)
+          ctx.fillStyle = isLight ? '#FAF8F3' : '#EFEAE0';
+          ctx.fillRect(-27, -22, 34, 22);
+          ctx.fillStyle = isLight ? '#E6E1D6' : '#D5CFC2';
+          ctx.fillRect(7, -22, 20, 22);
+
+          // Pleated origami dome roof (sunlit left plane + shaded right fold)
+          ctx.fillStyle = isLight ? '#FFFFFF' : '#F7F3EB';
+          ctx.beginPath();
+          ctx.moveTo(-30, -21);
+          ctx.lineTo(-7, -37);
+          ctx.lineTo(4, -37);
+          ctx.lineTo(7, -21);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = isLight ? '#E8E3D8' : '#DCD6C9';
+          ctx.beginPath();
+          ctx.moveTo(4, -37);
+          ctx.lineTo(8, -37);
+          ctx.lineTo(30, -21);
+          ctx.lineTo(7, -21);
+          ctx.closePath();
+          ctx.fill();
+
+          // Folded golden paper roof crown (toono)
           ctx.fillStyle = '#D8B888';
-          ctx.beginPath();
-          ctx.roundRect(-7, -38.5, 14, 3.5, 1.5);
-          ctx.fill();
-          ctx.fillStyle = 'rgba(255, 209, 102, 0.55)';
-          ctx.fillRect(-4.5, -36.5, 9, 1.8);
-
-          // Decorative horizontal belt (büs) around the ger
-          ctx.strokeStyle = isLight ? 'rgba(158, 123, 71, 0.6)' : 'rgba(216, 184, 136, 0.72)';
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(-27, -11);
-          ctx.lineTo(27, -11);
-          ctx.stroke();
-
-          // Traditional painted wooden door (haalga) with warm cozy glow
-          ctx.fillStyle = '#C94A38';
-          ctx.beginPath();
-          ctx.roundRect(-6.5, -17, 13, 17, [1.5, 1.5, 0, 0]);
-          ctx.fill();
-          ctx.strokeStyle = '#D8B888';
-          ctx.lineWidth = 1.1;
-          ctx.strokeRect(-5, -15.5, 10, 14.5);
-          // Tiny warm lantern highlight on door
+          ctx.fillRect(-8, -40, 16, 4);
           ctx.fillStyle = '#FFD166';
-          ctx.beginPath();
-          ctx.arc(0, -10, 1.4, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          // Grounded evergreen pine tree with solid trunk seated in the snow
-          ctx.fillStyle = isLight ? 'rgba(74, 54, 42, 0.55)' : 'rgba(92, 66, 48, 0.85)';
-          ctx.fillRect(-3.5, -12, 7, 13);
+          ctx.fillRect(-5, -38, 10, 2);
 
-          ctx.fillStyle = isLight
+          // Decorative paper belt (büs)
+          ctx.fillStyle = isLight ? '#9E7B47' : '#D8B888';
+          ctx.fillRect(-27, -12, 54, 1.8);
+
+          // Folded ruby-red wooden door (haalga) with crisp gold paper frame
+          ctx.fillStyle = '#C93A2B';
+          ctx.fillRect(-7, -18, 14, 18);
+          ctx.strokeStyle = '#FFD166';
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(-5.5, -16.5, 11, 15.5);
+          ctx.fillStyle = '#FFD166';
+          ctx.fillRect(-1.5, -11, 3, 3);
+        } else {
+          // Origami Evergreen Pine Tree with vertical center fold (sunlit left / shaded right)
+          ctx.fillStyle = isLight ? '#7A543E' : '#6B4631';
+          ctx.fillRect(-4, -13, 4, 14);
+          ctx.fillStyle = isLight ? '#5C3D2B' : '#4A2F20';
+          ctx.fillRect(0, -13, 4, 14);
+
+          const leftCol = isLight
             ? prop.layer === 0
-              ? 'rgba(30, 58, 68, 0.28)'
-              : 'rgba(18, 53, 68, 0.48)'
+              ? '#5A858E'
+              : '#237A74'
             : prop.layer === 0
-            ? 'rgba(18, 53, 68, 0.56)'
-            : 'rgba(22, 78, 86, 0.82)';
+            ? '#184A57'
+            : '#147A75';
+          const rightCol = isLight
+            ? prop.layer === 0
+              ? '#426B73'
+              : '#175955'
+            : prop.layer === 0
+            ? '#103540'
+            : '#0D5754';
 
           for (let tier = 0; tier < 3; tier++) {
             const ty = -8 - tier * 17;
             const tw = 24 - tier * 5;
+            // Left sunlit folded facet
+            ctx.fillStyle = leftCol;
             ctx.beginPath();
-            ctx.moveTo(0, ty - 24);
-            ctx.lineTo(tw, ty);
+            ctx.moveTo(0, ty - 25);
+            ctx.lineTo(0, ty);
             ctx.lineTo(-tw, ty);
             ctx.closePath();
             ctx.fill();
+            // Right shaded folded facet
+            ctx.fillStyle = rightCol;
+            ctx.beginPath();
+            ctx.moveTo(0, ty - 25);
+            ctx.lineTo(tw, ty);
+            ctx.lineTo(0, ty);
+            ctx.closePath();
+            ctx.fill();
           }
-          // Snow cap on tree tip
-          ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.88)' : 'rgba(242, 239, 233, 0.66)';
+
+          // Sharp cut-paper snow cap
+          ctx.fillStyle = isLight ? '#FFFFFF' : '#F2EFE9';
           ctx.beginPath();
-          ctx.moveTo(0, -66);
-          ctx.lineTo(6, -54);
-          ctx.lineTo(-6, -54);
+          ctx.moveTo(0, -67);
+          ctx.lineTo(0, -54);
+          ctx.lineTo(-7, -54);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = isLight ? '#E6E3DC' : '#D5D0C7';
+          ctx.beginPath();
+          ctx.moveTo(0, -67);
+          ctx.lineTo(7, -54);
+          ctx.lineTo(0, -54);
           ctx.closePath();
           ctx.fill();
 
-          // Tiny holiday ornament lights on foreground trees
+          // Diamond cut-paper holiday ornaments on foreground trees
           if (prop.layer === 1) {
             ctx.fillStyle = prop.ornamentColor;
             ctx.beginPath();
-            ctx.arc(-6, -26, 2.2, 0, Math.PI * 2);
-            ctx.arc(7, -15, 2.0, 0, Math.PI * 2);
+            ctx.moveTo(-7, -29);
+            ctx.lineTo(-4.5, -26.5);
+            ctx.lineTo(-7, -24);
+            ctx.lineTo(-9.5, -26.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(7, -18);
+            ctx.lineTo(9.5, -15.5);
+            ctx.lineTo(7, -13);
+            ctx.lineTo(4.5, -15.5);
+            ctx.closePath();
             ctx.fill();
           }
         }
         ctx.restore();
       });
 
-      // Colorful festive fairy-light garland strung along the top
+      // Cut-paper holiday bunting flags & twinkling fairy lights strung along the top
       ctx.save();
-      ctx.strokeStyle = isLight ? 'rgba(17, 19, 23, 0.2)' : 'rgba(242, 239, 233, 0.22)';
+      ctx.strokeStyle = isLight ? 'rgba(17, 19, 23, 0.22)' : 'rgba(242, 239, 233, 0.26)';
       ctx.lineWidth = 1.2;
-      const sagCount = Math.max(3, Math.floor(w / 210));
+      const sagCount = Math.max(2, Math.floor(w / 220));
       const sagW = w / sagCount;
       ctx.beginPath();
       for (let i = 0; i < sagCount; i++) {
         const sx = i * sagW;
-        ctx.moveTo(sx, 8);
-        ctx.quadraticCurveTo(sx + sagW * 0.5, 34, sx + sagW, 8);
+        ctx.moveTo(sx, 6);
+        ctx.quadraticCurveTo(sx + sagW * 0.5, 32, sx + sagW, 6);
       }
       ctx.stroke();
 
-      const bulbSpacing = 38;
-      for (let bx = 18, idx = 0; bx < w - 12; bx += bulbSpacing, idx++) {
+      const flagStep = w < 520 ? 34 : 38;
+      for (let bx = 18, idx = 0; bx < w - 12; bx += flagStep, idx++) {
         const localT = (bx % sagW) / sagW;
-        const by = 8 + 4 * localT * (1 - localT) * 26;
-        const color = FAIRY_LIGHT_COLORS[idx % FAIRY_LIGHT_COLORS.length];
-        const pulse = 0.65 + 0.35 * Math.sin(now * 0.004 + idx * 0.9);
+        const by = 6 + 4 * localT * (1 - localT) * 26;
+        const color = GARLAND_COLORS[idx % GARLAND_COLORS.length];
 
-        ctx.fillStyle = color;
-        ctx.globalAlpha = pulse * 0.34;
-        ctx.beginPath();
-        ctx.arc(bx, by + 3, 8.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.globalAlpha = 0.95;
-        ctx.beginPath();
-        ctx.arc(bx, by + 3, 3.0, 0, Math.PI * 2);
-        ctx.fill();
+        if (idx % 2 === 0) {
+          // Folded triangular paper bunting pennant
+          ctx.fillStyle = color;
+          ctx.globalAlpha = 0.88;
+          ctx.beginPath();
+          ctx.moveTo(bx - 6, by);
+          ctx.lineTo(bx + 6, by);
+          ctx.lineTo(bx, by + 11);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Glowing holiday bulb
+          const pulse = 0.65 + 0.35 * Math.sin(now * 0.004 + idx * 0.9);
+          ctx.fillStyle = color;
+          ctx.globalAlpha = pulse * 0.32;
+          ctx.beginPath();
+          ctx.arc(bx, by + 4, 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 0.95;
+          ctx.beginPath();
+          ctx.arc(bx, by + 4, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.restore();
 
-      // Warm bone / alabaster snowy ground track
+      // Layered Cut-Paper Snow Ground Track
       const snowGrad = ctx.createLinearGradient(0, groundY, 0, h);
       if (isLight) {
         snowGrad.addColorStop(0, '#FFFFFF');
-        snowGrad.addColorStop(1, '#E6E4DE');
+        snowGrad.addColorStop(1, '#E2DFD7');
       } else {
-        snowGrad.addColorStop(0, '#F2EFE9');
-        snowGrad.addColorStop(0.32, '#DCD9D2');
-        snowGrad.addColorStop(1, '#B8C2C9');
+        snowGrad.addColorStop(0, '#F4F1EA');
+        snowGrad.addColorStop(0.35, '#DFDCD3');
+        snowGrad.addColorStop(1, '#BFC7CE');
       }
       ctx.fillStyle = snowGrad;
       ctx.fillRect(0, groundY, w, h - groundY);
 
-      // Champagne gold hairline ground trim & scrolling snow dashes
-      ctx.fillStyle = isLight ? 'rgba(158, 123, 71, 0.35)' : 'rgba(216, 184, 136, 0.55)';
-      ctx.fillRect(0, groundY, w, 2);
-
-      ctx.fillStyle = isLight ? 'rgba(17, 19, 23, 0.14)' : 'rgba(18, 53, 68, 0.22)';
-      const dashOffset = -(g.distance % 48);
-      for (let x = dashOffset; x < w; x += 48) {
-        ctx.fillRect(x, groundY + 14, 18, 2);
-        ctx.fillRect(x + 22, groundY + 26, 10, 1.8);
+      // Folded lower snowbank cardstock layer
+      ctx.fillStyle = isLight ? 'rgba(17, 19, 23, 0.05)' : 'rgba(18, 53, 68, 0.1)';
+      ctx.beginPath();
+      ctx.moveTo(0, groundY + 18);
+      const bankOffset = -(g.distance % 96);
+      for (let x = bankOffset - 96; x <= w + 96; x += 96) {
+        ctx.lineTo(x + 48, groundY + 13);
+        ctx.lineTo(x + 96, groundY + 20);
       }
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fill();
 
-      // Gently falling frost-snowflakes
-      ctx.fillStyle = isLight ? 'rgba(17, 19, 23, 0.35)' : 'rgba(242, 239, 233, 0.78)';
+      // Champagne gold cardstock edge trim
+      ctx.fillStyle = isLight ? 'rgba(158, 123, 71, 0.4)' : 'rgba(216, 184, 136, 0.6)';
+      ctx.fillRect(0, groundY, w, 2.2);
+
+      // Cut-paper diamond snowflakes (reduced count on mobile!)
+      ctx.fillStyle = isLight ? 'rgba(17, 19, 23, 0.3)' : 'rgba(247, 243, 235, 0.8)';
       g.snowflakes.forEach((f) => {
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.rotate(f.rot);
+        const r = f.size;
         ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.moveTo(0, -r);
+        ctx.lineTo(r * 0.75, 0);
+        ctx.lineTo(0, r);
+        ctx.lineTo(-r * 0.75, 0);
+        ctx.closePath();
         ctx.fill();
+        ctx.restore();
       });
     };
 
@@ -949,9 +1291,10 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
       const dt = Math.min(0.05, (now - lastTime) * 0.001);
       lastTime = now;
 
-      // Update ambient snowfall
+      // Update cut-paper snowflakes & origami birds
       g.snowflakes.forEach((f) => {
         f.phase += dt * f.drift;
+        f.rot += dt * 0.7;
         f.y += f.speedY * dt;
         f.x += Math.sin(f.phase) * 14 * dt - (g.phase === 'playing' ? g.speed * 0.08 * dt : 0);
         if (f.y > g.height + 6) {
@@ -961,8 +1304,16 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
         if (f.x < -6) f.x = g.width + 6;
       });
 
+      g.birds.forEach((b) => {
+        b.wingPhase += dt * 6;
+        b.x -= (b.speed + (g.phase === 'playing' ? g.speed * 0.05 : 0)) * dt;
+        if (b.x < -30) {
+          b.x = g.width + 30 + Math.random() * 80;
+          b.y = g.height * (0.14 + Math.random() * 0.22);
+        }
+      });
+
       if (g.phase === 'playing') {
-        // Scale base speed gently on narrower mobile screens for fair reaction time
         const mobileFactor = g.width < 540 ? 0.78 : g.width < 768 ? 0.9 : 1;
         const effectiveBase = BASE_SPEED * mobileFactor;
         const effectiveMax = MAX_SPEED * mobileFactor;
@@ -971,12 +1322,11 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
         g.distance += g.speed * dt;
         g.score = Math.floor(g.distance / (18 * mobileFactor));
 
-        // Milestone celebration every 100 points
         const milestone = Math.floor(g.score / 100) * 100;
         if (milestone >= 100 && milestone > g.lastMilestone) {
           g.lastMilestone = milestone;
           g.milestoneBanner = { text: `${milestone} pts! ✨`, timer: 1.4 };
-          spawnBurst(g.player.x + 22, g.player.y - 44, 18, true);
+          spawnPaperBurst(g.player.x + 22, g.player.y - 44, 18, true);
           playTone('milestone', g.muted, audioCtxRef);
         }
 
@@ -1005,7 +1355,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
             p.y = g.groundY;
             p.vy = 0;
             p.onGround = true;
-            spawnBurst(p.x + 16, g.groundY - 2, 5, false);
+            spawnPaperBurst(p.x + 16, g.groundY - 2, 5, false);
           }
         } else {
           p.coyoteTimer = 0.085;
@@ -1014,7 +1364,6 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
           p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
         }
 
-        // Spawn colorful gifts with dynamic spacing scaled to speed
         g.nextSpawnIn -= dt;
         if (g.nextSpawnIn <= 0) {
           spawnObstacle();
@@ -1022,10 +1371,10 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
           g.nextSpawnIn = minGapSec + Math.random() * 0.72;
         }
 
-        // Move obstacles & check forgiving AABB collision
+        // Forgiving AABB collision
         const hitPadX = 9;
         const hitPadY = 7;
-        const px1 = p.x + 8;
+        const px1 = p.x + 9;
         const py1 = p.y - p.height + 10;
         const px2 = p.x + p.width - 7;
         const py2 = p.y - 3;
@@ -1037,14 +1386,15 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
             ob.bobPhase += dt * 4.2;
           }
 
-          if (ob.x + ob.width < -60) {
+          if (ob.x + ob.width < -70) {
             g.obstacles.splice(i, 1);
             continue;
           }
 
-          const obY = ob.flying && ob.bobPhase !== undefined
-            ? ob.y + Math.sin(ob.bobPhase) * 8
-            : ob.y;
+          const obY =
+            ob.flying && ob.bobPhase !== undefined
+              ? ob.y + Math.sin(ob.bobPhase) * 8
+              : ob.y;
 
           const ox1 = ob.x + hitPadX;
           const oy1 = obY + hitPadY;
@@ -1053,7 +1403,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
 
           if (px1 < ox2 && px2 > ox1 && py1 < oy2 && py2 > oy1) {
             g.phase = 'gameover';
-            spawnBurst(p.x + 20, p.y - 26, 22, true);
+            spawnPaperBurst(p.x + 20, p.y - 26, 22, true);
             playTone('gameover', g.muted, audioCtxRef);
             setScore(g.score);
             setPhase('gameover');
@@ -1065,31 +1415,29 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
         if (scoreUiTick >= 0.08) {
           scoreUiTick = 0;
           setScore(g.score);
-          const mobileFactor = g.width < 540 ? 0.78 : g.width < 768 ? 0.9 : 1;
-          setSpeedMultiplier(Number((g.speed / (BASE_SPEED * mobileFactor)).toFixed(1)));
+          setSpeedMultiplier(Number((g.speed / effectiveBase).toFixed(1)));
         }
       } else {
-        // Idle breathing scarf animation
         g.player.scarfPhase += dt * 4.5;
       }
 
-      // Update burst particles
-      for (let i = g.particles.length - 1; i >= 0; i--) {
-        const pt = g.particles[i];
+      // Update tumbling paper confetti scraps
+      for (let i = g.scraps.length - 1; i >= 0; i--) {
+        const pt = g.scraps[i];
         pt.life += dt;
         if (pt.life >= pt.maxLife) {
-          g.particles.splice(i, 1);
+          g.scraps.splice(i, 1);
           continue;
         }
         pt.vy += 460 * dt;
         pt.x += pt.vx * dt;
         pt.y += pt.vy * dt;
+        pt.rot += pt.vRot * dt;
       }
 
-      // Render frame
+      // Render papercraft diorama frame
       drawScenery(now);
 
-      // Draw colorful gift obstacles
       g.obstacles.forEach((ob) => {
         const drawY =
           ob.flying && ob.bobPhase !== undefined
@@ -1100,8 +1448,8 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
           const bottomH = Math.floor(ob.height * 0.56);
           const topH = ob.height - bottomH;
           const topW = Math.floor(ob.width * 0.78);
-          drawGiftBox(ob.x, drawY + topH, ob.width, bottomH, ob.palette);
-          drawGiftBox(
+          drawPapercraftGift(ob.x, drawY + topH, ob.width, bottomH, ob.palette);
+          drawPapercraftGift(
             ob.x + (ob.width - topW) / 2,
             drawY,
             topW,
@@ -1109,21 +1457,19 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
             ob.topPalette
           );
         } else {
-          drawGiftBox(ob.x, drawY, ob.width, ob.height, ob.palette);
-          // Little festive sparkle string if flying
-          if (ob.flying) {
-            ctx.strokeStyle = 'rgba(255, 232, 163, 0.55)';
-            ctx.lineWidth = 1.2;
-            ctx.beginPath();
-            ctx.moveTo(ob.x + ob.width / 2, drawY - 7);
-            ctx.lineTo(ob.x + ob.width / 2, drawY - 22);
-            ctx.stroke();
-          }
+          drawPapercraftGift(
+            ob.x,
+            drawY,
+            ob.width,
+            ob.height,
+            ob.palette,
+            Boolean(ob.flying),
+            ob.bobPhase ?? 0
+          );
         }
       });
 
-      // Draw small girl character
-      drawSmallGirl(
+      drawPapercraftGirl(
         g.player.x,
         g.player.y,
         g.player.runPhase,
@@ -1132,17 +1478,43 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
         g.phase === 'gameover'
       );
 
-      // Draw confetti & snow burst particles
-      g.particles.forEach((pt) => {
+      // Draw tumbling colored paper scraps
+      g.scraps.forEach((pt) => {
         const alpha = 1 - pt.life / pt.maxLife;
         ctx.save();
         ctx.globalAlpha = alpha;
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(pt.rot);
         ctx.fillStyle = pt.color;
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
-        ctx.fill();
+        const s = pt.size;
+        if (pt.shape === 'rect') {
+          ctx.fillRect(-s * 0.6, -s * 0.4, s * 1.2, s * 0.8);
+        } else if (pt.shape === 'tri') {
+          ctx.beginPath();
+          ctx.moveTo(0, -s * 0.7);
+          ctx.lineTo(s * 0.7, s * 0.6);
+          ctx.lineTo(-s * 0.7, s * 0.6);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(0, -s * 0.7);
+          ctx.lineTo(s * 0.55, 0);
+          ctx.lineTo(0, s * 0.7);
+          ctx.lineTo(-s * 0.55, 0);
+          ctx.closePath();
+          ctx.fill();
+        }
         ctx.restore();
       });
+
+      // Subtle tactile cardstock grain overlay across the diorama
+      if (paperPattern) {
+        ctx.save();
+        ctx.fillStyle = paperPattern;
+        ctx.fillRect(0, 0, g.width, g.height);
+        ctx.restore();
+      }
 
       // Floating start / milestone callout
       if (g.milestoneBanner.timer > 0) {
@@ -1169,21 +1541,21 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, [spawnBurst]);
+  }, [spawnPaperBurst]);
 
   return (
     <div
-      className="fixed inset-0 z-30 flex flex-col items-center justify-between px-4 py-5 sm:p-9 md:p-11 overflow-y-auto"
+      className="fixed inset-0 z-30 flex flex-col items-center justify-between px-4 py-3 sm:p-8 md:p-10 overflow-y-auto"
       style={{
         color: 'var(--ink)',
         userSelect: 'auto',
-        paddingTop: 'max(1.25rem, env(safe-area-inset-top))',
-        paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))',
+        paddingTop: 'max(0.85rem, env(safe-area-inset-top))',
+        paddingBottom: 'max(0.85rem, env(safe-area-inset-bottom))',
       }}
     >
-      {/* Top Editorial HUD Bar matching Home Page */}
-      <header className="w-full max-w-5xl flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3.5">
+      {/* Top Editorial HUD Bar */}
+      <header className="w-full max-w-5xl flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onExit}
@@ -1196,7 +1568,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
           </button>
 
           <h1
-            className="text-2xl sm:text-3xl font-light tracking-[-0.03em]"
+            className="text-xl sm:text-3xl font-light tracking-[-0.03em]"
             style={{
               fontFamily: '"Fraunces", Georgia, serif',
               fontVariationSettings: "'wght' 340, 'opsz' 72, 'SOFT' 30",
@@ -1207,7 +1579,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
           </h1>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setMuted((m) => !m)}
@@ -1230,13 +1602,15 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
             <span aria-hidden="true" style={{ color: 'var(--accent)' }}>
               🏆
             </span>
-            <span>Top {MAX_HIGH_SCORES} ({scores.length})</span>
+            <span>
+              Top {MAX_HIGH_SCORES} ({scores.length})
+            </span>
           </button>
         </div>
       </header>
 
-      {/* Main Game Stage */}
-      <main className="w-full max-w-5xl flex-1 flex flex-col items-center justify-center my-4 gap-3.5">
+      {/* Main Game Stage — taller immersive canvas height on mobile */}
+      <main className="w-full max-w-5xl flex-1 flex flex-col items-center justify-center my-2 sm:my-4 gap-2.5 sm:gap-3.5">
         {/* Live Score & Speed Readout */}
         <div
           className="w-full flex items-center justify-between px-1 text-[11.5px] font-mono tracking-[0.03em]"
@@ -1271,9 +1645,9 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
           </div>
         </div>
 
-        {/* Interactive 2D Runner Canvas Container */}
+        {/* Interactive 2D Papercraft Runner Canvas — generously tall on mobile (64dvh) */}
         <div
-          className="relative w-full h-[50dvh] min-h-[290px] max-h-[450px] rounded-[4px] overflow-hidden border"
+          className="relative w-full h-[64dvh] min-h-[390px] sm:h-[430px] md:h-[470px] rounded-[4px] overflow-hidden border"
           style={{
             borderColor: 'var(--border)',
             boxShadow: '0 24px 64px rgba(0, 0, 0, 0.45)',
@@ -1302,14 +1676,14 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
           {phase === 'ready' && !showScoreboard && (
             <div
               className="absolute inset-0 flex flex-col items-center justify-center backdrop-blur-[3px] p-6 text-center"
-              style={{ backgroundColor: 'rgba(6, 7, 9, 0.56)' }}
+              style={{ backgroundColor: 'rgba(6, 7, 9, 0.54)' }}
             >
               <div className="max-w-sm flex flex-col items-center gap-3">
                 <span
                   className="hud-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-mono"
                   style={{ color: 'var(--accent)' }}
                 >
-                  ❄ Solstice Edition
+                  ❄ Papercraft Solstice
                 </span>
                 <h2
                   className="text-4xl sm:text-5xl font-light tracking-[-0.03em]"
@@ -1324,7 +1698,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
                 <p className="text-[11.5px] font-mono text-[#F2EFE9]/75 leading-relaxed">
                   Press <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-[#D8B888]">Space</kbd>,{' '}
                   <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-[#D8B888]">↑</kbd>, or tap
-                  to leap over colorful holiday gifts. Speed rises with your score.
+                  to leap over folded holiday gifts. Speed rises with your score.
                 </p>
                 <button
                   type="button"
@@ -1534,14 +1908,14 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
         </div>
 
         {/* Mobile-friendly touch controls */}
-        <div className="w-full flex sm:hidden items-center justify-center gap-3 pt-1">
+        <div className="w-full flex sm:hidden items-center justify-center gap-3 pt-0.5">
           <button
             type="button"
             onPointerDown={(e) => {
               e.preventDefault();
               triggerJump();
             }}
-            className="hud-pill flex-1 max-w-[160px] py-3 rounded-full text-xs font-mono text-center active:scale-95"
+            className="hud-pill flex-1 max-w-[165px] py-2.5 rounded-full text-xs font-mono text-center active:scale-95"
             style={{ color: 'var(--accent)', borderColor: 'var(--border-strong)' }}
           >
             ↑ Jump
@@ -1552,7 +1926,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
               e.preventDefault();
               triggerFastFall();
             }}
-            className="hud-pill flex-1 max-w-[120px] py-3 rounded-full text-xs font-mono text-center active:scale-95"
+            className="hud-pill flex-1 max-w-[125px] py-2.5 rounded-full text-xs font-mono text-center active:scale-95"
           >
             ↓ Drop
           </button>
@@ -1568,7 +1942,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
             {storageMode === 'global' ? 'global board' : 'saved locally'}
           </span>
           <span className="sm:hidden">
-            Tap canvas or ↑ to jump · Swipe ↓ to drop · Top {MAX_HIGH_SCORES}
+            Tap canvas or ↑ to jump · Swipe ↓ to drop
           </span>
         </p>
       </main>
