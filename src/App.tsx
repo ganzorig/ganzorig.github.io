@@ -63,7 +63,7 @@ export function App() {
     } else if (route === 'metrics') {
       document.title = 'Metrics — ganzo';
     } else {
-      document.title = 'ganzo';
+      document.title = 'ganzo — Ganzorig';
       trackPageVisit('/');
     }
   }, [route]);

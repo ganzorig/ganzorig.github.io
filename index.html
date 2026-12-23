@@ -4,7 +4,67 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#060709" />
-    <title>ganzo</title>
+
+    <title>ganzo — Ganzorig</title>
+    <meta
+      name="description"
+      content="ganzo (Ganzorig · ᠭᠠᠩᠵᠣᠷᠢᠭ) — Obsidian Solstice interactive space at ganzorig.github.io."
+    />
+    <meta
+      name="keywords"
+      content="ganzo, Ganzorig, ganzorig.github.io, ᠭᠠᠩᠵᠣᠷᠢᠭ, Obsidian Solstice"
+    />
+    <meta name="author" content="Ganzorig" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://ganzorig.github.io/" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://ganzorig.github.io/" />
+    <meta property="og:site_name" content="ganzo" />
+    <meta property="og:title" content="ganzo — Ganzorig" />
+    <meta
+      property="og:description"
+      content="ganzo (Ganzorig · ᠭᠠᠩᠵᠣᠷᠢᠭ) — Obsidian Solstice interactive space."
+    />
+    <meta property="og:image" content="https://ganzorig.github.io/og-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="ganzo — Ganzorig" />
+    <meta
+      name="twitter:description"
+      content="ganzo (Ganzorig · ᠭᠠᠩᠵᠣᠷᠢᠭ) — Obsidian Solstice interactive space."
+    />
+    <meta name="twitter:image" content="https://ganzorig.github.io/og-card.png" />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://ganzorig.github.io/#website",
+            "url": "https://ganzorig.github.io/",
+            "name": "ganzo",
+            "alternateName": ["Ganzorig", "ganzorig.github.io", "ᠭᠠᠩᠵᠣᠷᠢᠭ"],
+            "description": "ganzo (Ganzorig) — Obsidian Solstice interactive space."
+          },
+          {
+            "@type": "Person",
+            "@id": "https://ganzorig.github.io/#person",
+            "name": "Ganzorig",
+            "alternateName": ["ganzo", "ᠭᠠᠩᠵᠣᠷᠢᠭ"],
+            "url": "https://ganzorig.github.io/",
+            "sameAs": ["https://github.com/ganzorig"]
+          }
+        ]
+      }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -19,6 +79,13 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main style="padding: 48px; font-family: Georgia, serif; background: #060709; color: #F2EFE9; min-height: 100vh;">
+        <h1>ganzo</h1>
+        <p>Ganzorig · ganzorig.github.io</p>
+        <a href="https://github.com/ganzorig" style="color: #D8B888;">GitHub</a>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
