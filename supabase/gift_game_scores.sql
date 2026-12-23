@@ -37,7 +37,13 @@ declare
   v_in_top_10 boolean;
   v_top jsonb;
 begin
-  v_clean_name := left(coalesce(nullif(btrim(p_name), ''), 'Anonymous'), 24);
+  v_clean_name := left(
+    coalesce(
+      nullif(btrim(p_name), ''),
+      (array['Ganzo', 'Amelia', 'Ella'])[1 + floor(random() * 3)::int]
+    ),
+    24
+  );
   v_key := lower(v_clean_name);
   v_safe_score := greatest(0, least(coalesce(p_score, 0), 100000));
 

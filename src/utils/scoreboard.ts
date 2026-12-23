@@ -22,6 +22,11 @@ export interface LoadScoresResult {
 const SCORES_KEY = 'ganzo-gift-game-scores-v1';
 const LAST_NAME_KEY = 'ganzo-gift-game-last-name';
 export const MAX_HIGH_SCORES = 10;
+export const DEFAULT_PLAYER_NAMES = ['Ganzo', 'Amelia', 'Ella'] as const;
+
+export function getRandomDefaultName(): string {
+  return DEFAULT_PLAYER_NAMES[Math.floor(Math.random() * DEFAULT_PLAYER_NAMES.length)];
+}
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim().replace(/\/$/, '') || '';
 const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() || '';
@@ -35,7 +40,7 @@ function normalizeAndDedupe(entries: ScoreEntry[]): ScoreEntry[] {
   const byName = new Map<string, ScoreEntry>();
 
   for (const item of entries) {
-    const cleanName = item.name.trim().slice(0, 24) || 'Anonymous';
+    const cleanName = item.name.trim().slice(0, 24) || getRandomDefaultName();
     const key = cleanName.toLowerCase();
     const existing = byName.get(key);
     if (!existing || item.score > existing.score) {
@@ -84,7 +89,7 @@ function writeLocalScores(scores: ScoreEntry[], lastName?: string) {
 }
 
 function saveLocalScore(name: string, score: number): SaveScoreResult {
-  const cleanName = name.trim().slice(0, 24) || 'Anonymous';
+  const cleanName = name.trim().slice(0, 24) || getRandomDefaultName();
   const key = cleanName.toLowerCase();
   const safeScore = Math.max(0, Math.floor(score));
 
@@ -202,7 +207,7 @@ export async function fetchScores(): Promise<LoadScoresResult> {
  * stores the score locally in localStorage instead.
  */
 export async function saveScore(name: string, score: number): Promise<SaveScoreResult> {
-  const cleanName = name.trim().slice(0, 24) || 'Anonymous';
+  const cleanName = name.trim().slice(0, 24) || getRandomDefaultName();
   const safeScore = Math.max(0, Math.floor(score));
 
   if (!isRemoteConfigured()) {
@@ -253,8 +258,8 @@ export async function saveScore(name: string, score: number): Promise<SaveScoreR
 
 export function getLastPlayerName(): string {
   try {
-    return window.localStorage.getItem(LAST_NAME_KEY) || '';
+    return window.localStorage.getItem(LAST_NAME_KEY) || getRandomDefaultName();
   } catch {
-    return '';
+    return getRandomDefaultName();
   }
 }
