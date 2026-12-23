@@ -5,43 +5,38 @@ interface HiddenGiftPortalProps {
   onOpenGame: () => void;
 }
 
-interface SafeZone {
-  minX: number;
-  maxX: number;
-  minY: number;
-  maxY: number;
-}
-
 /**
- * Guaranteed non-overlapping open-canvas zones on the Home Page
- * (strictly clear of top HUDs, left Mongolian script, lower-right "ganzo", and bottom bar).
- */
-const SAFE_ZONES: SafeZone[] = [
-  { minX: 34, maxX: 66, minY: 18, maxY: 34 }, // Upper-center sky
-  { minX: 25, maxX: 46, minY: 36, maxY: 60 }, // Mid-left open aurora
-  { minX: 62, maxX: 82, minY: 22, maxY: 42 }, // Upper-right open aurora
-  { minX: 26, maxX: 44, minY: 62, maxY: 76 }, // Lower-left open space
-];
-
-/**
- * Creative hidden portal on the Home Page:
- * A tiny, minimalist wireframe gift-box emblem placed randomly within a safe
- * open-canvas zone on each visit so it never overlaps any typography or HUD controls.
+ * Creative hidden portal tucked close to the "ganzo" wordmark:
+ * Randomly picks a tight, non-overlapping spot either just above or just to the left
+ * of "ganzo" on each visit (always clear of the letters and the GitHub pill below).
  */
 export function HiddenGiftPortal({ ready, onOpenGame }: HiddenGiftPortalProps) {
-  const position = useMemo(() => {
-    const zone = SAFE_ZONES[Math.floor(Math.random() * SAFE_ZONES.length)];
-    const left = zone.minX + Math.random() * (zone.maxX - zone.minX);
-    const top = zone.minY + Math.random() * (zone.maxY - zone.minY);
-    return { left: `${left.toFixed(1)}%`, top: `${top.toFixed(1)}%` };
+  const positionStyle = useMemo<React.CSSProperties>(() => {
+    const placeAbove = Math.random() < 0.6;
+    if (placeAbove) {
+      // Hovering delicately just above "ganzo"
+      const rightPct = 6 + Math.random() * 82;
+      const offsetPx = 4 + Math.random() * 22;
+      return {
+        bottom: `calc(100% + ${offsetPx.toFixed(0)}px)`,
+        right: `${rightPct.toFixed(1)}%`,
+      };
+    }
+    // Perched delicately just to the left of "ganzo"
+    const bottomPct = 22 + Math.random() * 62;
+    const offsetPx = 10 + Math.random() * 26;
+    return {
+      right: `calc(100% + ${offsetPx.toFixed(0)}px)`,
+      bottom: `${bottomPct.toFixed(1)}%`,
+    };
   }, []);
 
   return (
     <div
-      className={`fixed -translate-x-1/2 -translate-y-1/2 z-30 transition-opacity duration-1000 ${
+      className={`absolute z-30 pointer-events-auto transition-opacity duration-1000 ${
         ready ? 'opacity-100' : 'opacity-0'
       }`}
-      style={{ left: position.left, top: position.top }}
+      style={positionStyle}
     >
       <button
         type="button"

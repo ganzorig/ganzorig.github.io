@@ -179,8 +179,9 @@ export function App() {
               <MongolianScript ready={introReady} reducedMotion={reducedMotion} />
             </div>
 
-            {/* Lower-Right Editorial Anchor: Lowercase "ganzo" Wordmark (double-click for zero-gravity!) */}
+            {/* Lower-Right Editorial Anchor: Lowercase "ganzo" Wordmark + Nearby Hidden Gift Portal */}
             <div className="fixed bottom-14 sm:bottom-16 md:bottom-20 right-7 sm:right-12 md:right-16 z-20">
+              <HiddenGiftPortal ready={introReady} onOpenGame={openGiftGame} />
               <HeroWordmark
                 ready={introReady}
                 reducedMotion={reducedMotion}
@@ -190,9 +191,6 @@ export function App() {
               />
             </div>
           </main>
-
-          {/* Hidden Creative Portal to Gift Game nestled on bottom hairline */}
-          <HiddenGiftPortal ready={introReady} onOpenGame={openGiftGame} />
 
           {/* Floating Corner Micro-HUD */}
           <HudOverlay
