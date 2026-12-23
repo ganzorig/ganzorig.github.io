@@ -1,6 +1,8 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CustomCursor } from './components/CustomCursor';
+import { GiftGame } from './components/GiftGame';
 import { HeroWordmark } from './components/HeroWordmark';
+import { HiddenGiftPortal } from './components/HiddenGiftPortal';
 import { HudOverlay } from './components/HudOverlay';
 import { MongolianScript } from './components/MongolianScript';
 import { Preloader } from './components/Preloader';
@@ -17,14 +19,69 @@ const CHAOS_WHISPERS = [
   'double-click anywhere to pretend this never happened.',
 ] as const;
 
+type PageRoute = 'home' | 'gift-game';
+
+function getRouteFromHash(): PageRoute {
+  if (typeof window === 'undefined') return 'home';
+  const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+  return hash === 'gift-game' ? 'gift-game' : 'home';
+}
+
 export function App() {
   const reducedMotion = useReducedMotion();
   const { theme, toggleTheme, fallbackWipe } = useThemeTransition(reducedMotion);
+  const [route, setRoute] = useState<PageRoute>(getRouteFromHash);
   const [solsticeEnabled, setSolsticeEnabled] = useState(true);
-  const [introReady, setIntroReady] = useState(false);
+  const [introReady, setIntroReady] = useState(() => getRouteFromHash() === 'gift-game');
   const [hintDismissed, setHintDismissed] = useState(false);
   const [zeroGravity, setZeroGravity] = useState(false);
   const [chaosIndex, setChaosIndex] = useState(0);
+
+  // Sync hash routing for GitHub Pages compatibility (#gift-game)
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = getRouteFromHash();
+      setRoute(next);
+      if (next === 'home') {
+        setIntroReady(true);
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  // Update document title per page
+  useEffect(() => {
+    document.title = route === 'gift-game' ? 'Gift Game — ganzo' : 'ganzo';
+  }, [route]);
+
+  const openGiftGame = useCallback(() => {
+    setZeroGravity(false);
+    window.location.hash = 'gift-game';
+    setRoute('gift-game');
+  }, []);
+
+  const exitGiftGame = useCallback(() => {
+    window.location.hash = '';
+    setRoute('home');
+    setIntroReady(true);
+  }, []);
+
+  // Secret keyboard cheat code on Home Page: typing "gift" unwraps the Gift Game
+  useEffect(() => {
+    if (route !== 'home') return;
+    let buffer = '';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return;
+      buffer = (buffer + e.key.toLowerCase()).slice(-4);
+      if (buffer === 'gift') {
+        buffer = '';
+        openGiftGame();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [route, openGiftGame]);
 
   const handleIntroComplete = useCallback(() => {
     setIntroReady(true);
@@ -53,6 +110,10 @@ export function App() {
   const handleLetterCollision = useCallback(() => {
     setChaosIndex((prev) => (prev + 1) % CHAOS_WHISPERS.length);
   }, []);
+
+  if (route === 'gift-game') {
+    return <GiftGame onExit={exitGiftGame} />;
+  }
 
   return (
     <div
@@ -93,6 +154,9 @@ export function App() {
           />
         </div>
       </main>
+
+      {/* Hidden Creative Portal to Gift Game nestled on bottom hairline */}
+      <HiddenGiftPortal ready={introReady} onOpenGame={openGiftGame} />
 
       {/* Floating Corner Micro-HUD */}
       <HudOverlay
