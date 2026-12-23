@@ -624,8 +624,9 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
       ctx.restore();
     };
 
-    // Tearaway-inspired Papercraft Girl (Envelope-folded cardstock head, rolled paper curls,
-    // teal torn-paper headband, pink paper-tape cheeks, folded winter tunic & paper scarf!)
+    // Cute Tearaway-inspired Papercraft Little Girl:
+    // Flowing curled paper-ribbon hair & pigtails, big bright eye with paper eyelashes,
+    // pink paper-tape cheek, festive headband with paper bow, flared pleated holiday paper dress!
     const drawPapercraftGirl = (
       px: number,
       py: number,
@@ -636,7 +637,7 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
     ) => {
       ctx.save();
       const bob = onGround && !isGameOver ? Math.abs(Math.sin(runPhase)) * 4 : 0;
-      const tilt = !onGround ? -0.1 : isGameOver ? -0.18 : Math.sin(runPhase) * 0.04;
+      const tilt = !onGround ? -0.1 : isGameOver ? -0.18 : Math.sin(runPhase) * 0.035;
       ctx.translate(px + 20, py - bob);
       ctx.rotate(tilt);
       ctx.translate(-20, 0);
@@ -653,35 +654,36 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
         ctx.fill();
       }
 
-      const stride = onGround && !isGameOver ? Math.sin(runPhase) * 10 : 7;
+      const stride = onGround && !isGameOver ? Math.sin(runPhase) * 9.5 : 7;
       const backLift = onGround && !isGameOver ? Math.max(0, -Math.cos(runPhase)) * 5 : 4;
       const frontLift = onGround && !isGameOver ? Math.max(0, Math.cos(runPhase)) * 5 : 7;
+      const w1 = Math.sin(scarfPhase) * 4;
+      const w2 = Math.cos(scarfPhase * 1.15) * 5;
 
-      // Back folded-paper leg + white cardstock cuff boot
+      // Back slender folded-paper leg (cozy plum tights) + white paper boot
       ctx.fillStyle = '#5E2B7A';
       ctx.beginPath();
-      ctx.moveTo(14, -17);
-      ctx.lineTo(19, -17);
+      ctx.moveTo(15, -16);
+      ctx.lineTo(19, -16);
       ctx.lineTo(17 - stride, -5 - backLift);
-      ctx.lineTo(12 - stride, -5 - backLift);
+      ctx.lineTo(13 - stride, -5 - backLift);
       ctx.closePath();
       ctx.fill();
-      // White folded paper boot
       ctx.fillStyle = '#EFE9DD';
       ctx.beginPath();
-      ctx.moveTo(11 - stride, -7 - backLift);
+      ctx.moveTo(12 - stride, -7 - backLift);
       ctx.lineTo(18 - stride, -7 - backLift);
       ctx.lineTo(20 - stride, -1 - backLift);
-      ctx.lineTo(10 - stride, -1 - backLift);
+      ctx.lineTo(11 - stride, -1 - backLift);
       ctx.closePath();
       ctx.fill();
 
-      // Front folded-paper leg + sunlit white cardstock boot
+      // Front slender folded-paper leg + sunlit white paper boot
       ctx.fillStyle = '#7E3BA3';
       ctx.beginPath();
-      ctx.moveTo(19, -17);
-      ctx.lineTo(24, -17);
-      ctx.lineTo(25 + stride, -5 - frontLift);
+      ctx.moveTo(19, -16);
+      ctx.lineTo(23, -16);
+      ctx.lineTo(24 + stride, -5 - frontLift);
       ctx.lineTo(20 + stride, -5 - frontLift);
       ctx.closePath();
       ctx.fill();
@@ -694,201 +696,254 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
       ctx.closePath();
       ctx.fill();
 
-      // Multi-segment folded origami teal-and-gold holiday scarf trailing behind
-      const w1 = Math.sin(scarfPhase) * 4;
-      const w2 = Math.cos(scarfPhase * 1.15) * 5;
+      // Multi-segment folded origami teal holiday scarf fluttering behind
       ctx.fillStyle = '#0B8768';
       ctx.beginPath();
-      ctx.moveTo(13, -33);
-      ctx.lineTo(2, -31 + w1);
-      ctx.lineTo(-12, -26 + w2);
-      ctx.lineTo(-9, -20 + w2);
-      ctx.lineTo(4, -26 + w1);
-      ctx.lineTo(14, -28);
+      ctx.moveTo(14, -33);
+      ctx.lineTo(3, -31 + w1);
+      ctx.lineTo(-11, -26 + w2);
+      ctx.lineTo(-8, -20 + w2);
+      ctx.lineTo(5, -26 + w1);
+      ctx.lineTo(15, -28);
       ctx.closePath();
       ctx.fill();
-      // Sunlit upper fold of paper scarf
       ctx.fillStyle = '#14B8A6';
       ctx.beginPath();
-      ctx.moveTo(13, -33);
-      ctx.lineTo(2, -31 + w1);
-      ctx.lineTo(4, -28 + w1);
-      ctx.lineTo(14, -30);
+      ctx.moveTo(14, -33);
+      ctx.lineTo(3, -31 + w1);
+      ctx.lineTo(5, -28 + w1);
+      ctx.lineTo(15, -30);
       ctx.closePath();
       ctx.fill();
 
-      // Folded origami holiday tunic / winter coat (faceted ruby & plum paper panels)
-      ctx.fillStyle = '#B5243D'; // Shaded back fold
+      // Flared pleated origami holiday dress / coat (distinct A-line skirt silhouette!)
+      ctx.fillStyle = '#B5243D'; // Shaded back dress pleat
       ctx.beginPath();
-      ctx.moveTo(11, -34);
-      ctx.lineTo(27, -34);
-      ctx.lineTo(31, -14);
-      ctx.lineTo(7, -14);
+      ctx.moveTo(13, -34);
+      ctx.lineTo(26, -34);
+      ctx.lineTo(34, -13);
+      ctx.lineTo(5, -13);
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = '#E63956'; // Sunlit front paper fold
+      ctx.fillStyle = '#E63956'; // Sunlit front folded dress pleat
       ctx.beginPath();
-      ctx.moveTo(12, -34);
-      ctx.lineTo(23, -34);
-      ctx.lineTo(26, -14);
-      ctx.lineTo(9, -14);
+      ctx.moveTo(14, -34);
+      ctx.lineTo(24, -34);
+      ctx.lineTo(29, -13);
+      ctx.lineTo(8, -13);
       ctx.closePath();
       ctx.fill();
 
-      // Teal paper belt sash + golden paper medallion (signature Tearaway detail!)
+      // Center vertical origami pleat highlight on dress
+      ctx.fillStyle = '#F55B75';
+      ctx.beginPath();
+      ctx.moveTo(18, -34);
+      ctx.lineTo(21, -34);
+      ctx.lineTo(23, -13);
+      ctx.lineTo(15, -13);
+      ctx.closePath();
+      ctx.fill();
+
+      // White cut-paper snow-fur hem along flared dress bottom
+      ctx.fillStyle = '#FAF6EE';
+      ctx.beginPath();
+      ctx.moveTo(5, -15.5);
+      ctx.lineTo(34, -15.5);
+      ctx.lineTo(35, -12);
+      ctx.lineTo(4, -12);
+      ctx.closePath();
+      ctx.fill();
+
+      // Teal paper waist sash + golden paper bow/medallion
       ctx.fillStyle = '#14B8A6';
-      ctx.fillRect(10, -24, 19, 4.5);
+      ctx.fillRect(11.5, -26.5, 16, 4);
       ctx.fillStyle = '#FFD166';
       ctx.beginPath();
-      ctx.arc(15, -21.5, 4.2, 0, Math.PI * 2);
+      ctx.arc(16, -24.5, 3.6, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#E84A97';
       ctx.beginPath();
-      ctx.moveTo(15, -24.2);
-      ctx.lineTo(17.7, -21.5);
-      ctx.lineTo(15, -18.8);
-      ctx.lineTo(12.3, -21.5);
+      ctx.moveTo(16, -26.8);
+      ctx.lineTo(18.3, -24.5);
+      ctx.lineTo(16, -22.2);
+      ctx.lineTo(13.7, -24.5);
       ctx.closePath();
       ctx.fill();
 
-      // White cut-paper fur trim along coat hem
-      ctx.fillStyle = '#FAF6EE';
-      ctx.fillRect(7, -16, 24, 3.5);
-
-      // Swinging folded-paper arm with golden cuff
+      // Swinging folded-paper arm with cozy golden mitten
       const armSwing = onGround && !isGameOver ? -Math.sin(runPhase) * 8 : -9;
       ctx.fillStyle = '#C92A47';
       ctx.beginPath();
       ctx.moveTo(19, -31);
-      ctx.lineTo(24, -31);
-      ctx.lineTo(27 + armSwing * 0.6, -21 + (onGround ? 0 : -5));
-      ctx.lineTo(22 + armSwing * 0.6, -21 + (onGround ? 0 : -5));
+      ctx.lineTo(23.5, -31);
+      ctx.lineTo(26.5 + armSwing * 0.6, -22 + (onGround ? 0 : -5));
+      ctx.lineTo(22 + armSwing * 0.6, -22 + (onGround ? 0 : -5));
       ctx.closePath();
       ctx.fill();
       ctx.fillStyle = '#FFD166';
-      ctx.fillRect(22 + armSwing * 0.6, -22 + (onGround ? 0 : -5), 5.5, 3.5);
+      ctx.beginPath();
+      ctx.arc(24.5 + armSwing * 0.6, -21 + (onGround ? 0 : -5), 3.3, 0, Math.PI * 2);
+      ctx.fill();
 
-      // Rolled crimson construction-paper hair curl hanging behind head
+      // Long flowing curled crimson paper-ribbon hair & bouncing pigtail behind her
       ctx.fillStyle = '#8F1D2C';
       ctx.beginPath();
-      ctx.moveTo(9, -51);
-      ctx.lineTo(4, -36 + w1 * 0.3);
-      ctx.lineTo(12, -34 + w1 * 0.2);
-      ctx.lineTo(14, -48);
+      ctx.moveTo(11, -53);
+      ctx.lineTo(0, -40 + w1 * 0.35);
+      ctx.lineTo(3, -32 + w1 * 0.35);
+      ctx.lineTo(13, -36 + w1 * 0.2);
+      ctx.lineTo(16, -49);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#C92A3E';
+      // Curled paper ringlet spiral at bottom of pigtail
+      ctx.fillStyle = '#CC293F';
       ctx.beginPath();
-      ctx.arc(7, -36 + w1 * 0.25, 3.8, 0, Math.PI * 2);
+      ctx.arc(4, -34 + w1 * 0.35, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#8F1D2C';
+      ctx.beginPath();
+      ctx.arc(4.5, -34 + w1 * 0.35, 2.2, 0, Math.PI * 2);
       ctx.fill();
 
-      // Envelope-folded warm cardstock head (iconic boxy Tearaway silhouette!)
-      ctx.fillStyle = '#E6D6BC'; // Shaded underside/edge
+      // Warm peach-cream cardstock head (softer rounded-paper silhouette!)
+      ctx.fillStyle = '#EDD8BF'; // Subtle folded lower jaw shading
       ctx.beginPath();
-      ctx.moveTo(8, -54);
-      ctx.lineTo(32, -53);
-      ctx.lineTo(31, -35);
-      ctx.lineTo(10, -35);
-      ctx.closePath();
+      ctx.roundRect(9, -55, 23, 20, [7, 7, 9, 9]);
       ctx.fill();
 
-      ctx.fillStyle = '#F7EFE0'; // Sunlit cream cardstock face
+      ctx.fillStyle = '#FCEBD7'; // Sunlit warm cream cardstock face
       ctx.beginPath();
-      ctx.moveTo(9, -54);
-      ctx.lineTo(31, -53);
-      ctx.lineTo(30, -37);
-      ctx.lineTo(10, -37);
-      ctx.closePath();
+      ctx.roundRect(10, -55, 21.5, 18.5, [7, 7, 8, 8]);
       ctx.fill();
 
-      // Crisp envelope triangle fold crease on forehead
-      ctx.strokeStyle = 'rgba(138, 108, 76, 0.38)';
-      ctx.lineWidth = 1.1;
+      // Subtle Tearaway envelope fold crease on forehead
+      ctx.strokeStyle = 'rgba(155, 118, 84, 0.28)';
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(10, -52);
-      ctx.lineTo(22, -44);
+      ctx.moveTo(12, -52);
+      ctx.lineTo(22.5, -46);
       ctx.lineTo(31, -51);
       ctx.stroke();
 
-      // Tiny golden triangle folded-paper nose
+      // Side curled paper hair lock framing her cheek
+      ctx.fillStyle = '#B82236';
+      ctx.beginPath();
+      ctx.moveTo(11, -53);
+      ctx.lineTo(7.5, -40);
+      ctx.lineTo(13.5, -39);
+      ctx.lineTo(15, -51);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#E03A4F';
+      ctx.beginPath();
+      ctx.arc(10.5, -39.5, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tiny golden triangle paper nose
       ctx.fillStyle = '#F5B82E';
       ctx.beginPath();
-      ctx.moveTo(23, -45.5);
-      ctx.lineTo(25.2, -42.5);
-      ctx.lineTo(21, -42.5);
+      ctx.moveTo(23.5, -45.5);
+      ctx.lineTo(25.4, -43);
+      ctx.lineTo(21.8, -43);
       ctx.closePath();
       ctx.fill();
 
-      // Signature pink paper-tape blush rectangle on cheek
-      ctx.fillStyle = '#E85A9C';
+      // Signature pink paper-tape blush strip on cheek
+      ctx.fillStyle = '#F26CA7';
       ctx.save();
-      ctx.translate(27, -40);
+      ctx.translate(27.5, -40.8);
       ctx.rotate(-0.12);
-      ctx.fillRect(-3.8, -1.8, 7.2, 3.4);
+      ctx.fillRect(-3.6, -1.7, 6.8, 3.2);
       ctx.restore();
 
-      // Expressive cut-paper eye (big dark circle + bright white paper glint or X when bonked)
+      // Cute magenta cut-paper eyelashes (signature girl detail from reference!)
+      ctx.strokeStyle = '#C92467';
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(28.5, -47.5);
+      ctx.lineTo(32, -49.5);
+      ctx.moveTo(29.2, -45.8);
+      ctx.lineTo(32.5, -46.8);
+      ctx.stroke();
+
+      // Big expressive cut-paper eye
       ctx.fillStyle = '#181424';
       ctx.beginPath();
-      ctx.arc(25.5, -45.5, 4.1, 0, Math.PI * 2);
+      ctx.arc(25.8, -45.8, 4.1, 0, Math.PI * 2);
       ctx.fill();
       if (isGameOver) {
         ctx.strokeStyle = '#FAF6EE';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(23.5, -47.5);
-        ctx.lineTo(27.5, -43.5);
-        ctx.moveTo(27.5, -47.5);
-        ctx.lineTo(23.5, -43.5);
+        ctx.moveTo(23.8, -47.8);
+        ctx.lineTo(27.8, -43.8);
+        ctx.moveTo(27.8, -47.8);
+        ctx.lineTo(23.8, -43.8);
         ctx.stroke();
       } else {
         ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
-        ctx.arc(26.6, -46.5, 1.8, 0, Math.PI * 2);
+        ctx.arc(26.9, -46.9, 1.85, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(24.5, -44.2, 0.85, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Cute cut-paper smile
-      ctx.strokeStyle = '#6E2646';
-      ctx.lineWidth = 1.5;
+      // Sweet cut-paper smile
+      ctx.strokeStyle = '#7A284C';
+      ctx.lineWidth = 1.45;
       ctx.lineCap = 'round';
       ctx.beginPath();
       if (isGameOver) {
         ctx.arc(23.5, -39.5, 1.8, 0, Math.PI * 2);
       } else if (!onGround) {
-        ctx.arc(23, -40, 2.5, 0.1, Math.PI - 0.1);
+        ctx.arc(23.5, -40.2, 2.4, 0.1, Math.PI - 0.1);
       } else {
-        ctx.moveTo(20.5, -40.2);
-        ctx.quadraticCurveTo(23.5, -37.8, 26, -40.4);
+        ctx.moveTo(20.5, -40.4);
+        ctx.quadraticCurveTo(23.5, -37.8, 26.2, -40.5);
       }
       ctx.stroke();
 
-      // Teal torn-paper headband across top of head
+      // Teal torn-paper headband across forehead
       ctx.fillStyle = '#FAF6EE';
-      ctx.fillRect(8, -56, 24, 5.5);
+      ctx.beginPath();
+      ctx.roundRect(8.5, -56.5, 24, 5.2, 2);
+      ctx.fill();
       ctx.fillStyle = '#149E9B';
-      ctx.fillRect(8, -55, 24, 3.5);
+      ctx.fillRect(9, -55.4, 23, 3.2);
 
-      // Rolled crimson paper-strip hair bangs (3 curled paper loops across crown!)
+      // Rolled crimson paper-ribbon hair bangs (3 lush curls across crown)
       const rollColors = ['#A81D31', '#CC293F', '#E03A4F'];
       for (let r = 0; r < 3; r++) {
         ctx.fillStyle = rollColors[r];
         ctx.beginPath();
-        ctx.roundRect(9 + r * 7.2, -62.5, 8.2, 7.2, [4, 4, 1, 1]);
+        ctx.roundRect(9.5 + r * 7.2, -62.5, 8.2, 7.2, [4.5, 4.5, 1, 1]);
         ctx.fill();
-        ctx.fillStyle = 'rgba(0,0,0,0.18)';
-        ctx.fillRect(15.5 + r * 7.2, -62, 1.4, 6.5);
+        ctx.fillStyle = 'rgba(0,0,0,0.16)';
+        ctx.fillRect(16 + r * 7.2, -62, 1.3, 6.2);
       }
 
-      // Tiny festive golden paper star / pom-pom accent on headband
+      // Cute festive folded-paper bow tucked on top-left of her headband!
+      ctx.fillStyle = '#FF70A6';
+      ctx.beginPath();
+      ctx.moveTo(11, -56);
+      ctx.lineTo(5, -61);
+      ctx.lineTo(6.5, -54.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#F24C8B';
+      ctx.beginPath();
+      ctx.moveTo(11, -56);
+      ctx.lineTo(15.5, -61.5);
+      ctx.lineTo(15, -55);
+      ctx.closePath();
+      ctx.fill();
       ctx.fillStyle = '#FFD166';
       ctx.beginPath();
-      ctx.moveTo(11, -55);
-      ctx.lineTo(13, -53);
-      ctx.lineTo(11, -51);
-      ctx.lineTo(9, -53);
-      ctx.closePath();
+      ctx.arc(11, -56.5, 2.2, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.restore();
