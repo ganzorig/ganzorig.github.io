@@ -76,9 +76,9 @@ const FAIRY_VERTEX_SHADER = /* glsl */ `
     vVisible = pop;
     vGroup = aColorGroup;
 
-    float crownTaper = mix(1.0, 0.56, aHeight);
-    float sizeScale = pop * crownTaper * (0.82 + 0.32 * vTwinkle);
-    gl_PointSize = aSize * sizeScale * uPixelRatio * (19.0 / max(1.0, -mvPos.z));
+    float crownTaper = mix(1.0, 0.54, aHeight);
+    float sizeScale = pop * crownTaper * (0.82 + 0.28 * vTwinkle);
+    gl_PointSize = aSize * sizeScale * uPixelRatio * (15.0 / max(1.0, -mvPos.z));
   }
 `;
 
@@ -97,10 +97,10 @@ const FAIRY_FRAGMENT_SHADER = /* glsl */ `
     float d = length(uv);
     if (d > 0.5) discard;
 
-    // Bright incandescent bulb filament core + soft warm halo
-    float core = exp(-d * d * 42.0);
-    float halo = exp(-d * d * 9.5) * 0.55;
-    float intensity = (core * 1.85 + halo) * vTwinkle * vVisible;
+    // Crisp pinpoint incandescent bulb filament + tight selective optical aura
+    float core = exp(-d * d * 78.0);
+    float halo = exp(-d * d * 18.0) * 0.36;
+    float intensity = (core * 2.15 + halo) * vTwinkle * vVisible;
 
     vec3 baseCol = uWarm;
     if (vGroup > 1.5) {
@@ -109,9 +109,9 @@ const FAIRY_FRAGMENT_SHADER = /* glsl */ `
       baseCol = uSecondary;
     }
 
-    // White-hot center blending to rich warm-amber/accent halo (HDR > 1.0 triggers selective bloom!)
-    vec3 finalCol = mix(baseCol, vec3(1.0, 0.98, 0.94), core * 0.72) * (1.2 + intensity * 0.95);
-    float alpha = clamp((core + halo) * vVisible, 0.0, 1.0);
+    // White-hot pinpoint center blending to warm-amber/accent halo (HDR > 1.1 triggers crisp selective bloom!)
+    vec3 finalCol = mix(baseCol, vec3(1.0, 0.99, 0.96), core * 0.78) * (1.15 + intensity * 1.15);
+    float alpha = clamp((core * 1.1 + halo) * vVisible, 0.0, 1.0);
     gl_FragColor = vec4(finalCol, alpha);
   }
 `;
@@ -337,7 +337,7 @@ export class OrnamentsAndLights {
     const rng = createRng(7741225);
 
     // --- 1. PBR Glass Baubles (5 distinct clearcoat finishes) + Metallic Caps ---
-    const baubleGeo = new THREE.SphereGeometry(1, 24, 18);
+    const baubleGeo = new THREE.SphereGeometry(1, 32, 24);
     const capGeo = createCapAndHookGeometry();
 
     const targetBaubles = tier === 'high' ? 176 : tier === 'medium' ? 132 : 96;
@@ -383,9 +383,9 @@ export class OrnamentsAndLights {
         metalness: spec.metalness,
         roughness: spec.roughness,
         clearcoat: spec.clearcoat,
-        clearcoatRoughness: 0.05,
+        clearcoatRoughness: 0.03,
         reflectivity: 1.0,
-        envMapIntensity: 2.0,
+        envMapIntensity: 2.35,
       });
       this.baubleMaterials.push(mat);
 
@@ -513,24 +513,25 @@ export class OrnamentsAndLights {
       ribbonPoints.push(new THREE.Vector3(Math.cos(angle) * r, y - scallop, Math.sin(angle) * r));
     }
     const ribbonCurve = new THREE.CatmullRomCurve3(ribbonPoints);
-    const ribbonGeo = new THREE.TubeGeometry(ribbonCurve, 260, 0.022, 6, false);
+    const ribbonGeo = new THREE.TubeGeometry(ribbonCurve, 320, 0.023, 12, false);
     this.ribbonTotalIndices = ribbonGeo.index ? ribbonGeo.index.count : 0;
 
     this.ribbonMaterial = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(palette.ribbonColor),
       emissive: new THREE.Color(palette.ribbonEmissive),
-      emissiveIntensity: 0.72,
-      metalness: 0.84,
-      roughness: 0.22,
-      clearcoat: 0.7,
-      envMapIntensity: 1.6,
+      emissiveIntensity: 0.55,
+      metalness: 0.88,
+      roughness: 0.16,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.06,
+      envMapIntensity: 1.9,
     });
     this.ribbonMesh = new THREE.Mesh(ribbonGeo, this.ribbonMaterial);
     this.group.add(this.ribbonMesh);
 
     // Counter-phased golden beaded garland strand
     const beadCount = tier === 'high' ? 420 : tier === 'medium' ? 300 : 200;
-    const beadGeo = new THREE.SphereGeometry(0.026, 8, 8);
+    const beadGeo = new THREE.SphereGeometry(0.026, 12, 10);
     this.garlandBeadMaterial = new THREE.MeshStandardMaterial({
       color: new THREE.Color(palette.garlandColor),
       emissive: new THREE.Color(palette.garlandColor),
@@ -906,15 +907,15 @@ export class OrnamentsAndLights {
     this.topperHaloRing.rotation.y = -elapsed * 0.28;
     this.topperHaloRing.rotation.x = Math.sin(elapsed * 0.65) * 0.22;
 
-    const haloPulse = 1 + 0.08 * Math.sin(elapsed * 2.2) + blizzard * 0.25;
+    const haloPulse = 1 + 0.07 * Math.sin(elapsed * 2.2) + blizzard * 0.22;
     const igniteFlash = Math.exp(-Math.pow((starIgnite - 0.52) * 3.8, 2)) * 1.45;
-    this.topperStarMaterial.emissiveIntensity = (1.65 + igniteFlash * 1.8) * starIgnite;
+    this.topperStarMaterial.emissiveIntensity = (1.75 + igniteFlash * 1.9) * starIgnite;
     this.topperGlowMaterial.opacity = THREE.MathUtils.clamp(
-      (0.76 + igniteFlash * 0.45) * starIgnite,
+      (0.54 + igniteFlash * 0.42) * starIgnite,
       0,
-      1
+      0.95
     );
-    const haloSize = (2.35 + igniteFlash * 1.8) * haloPulse;
+    const haloSize = (1.92 + igniteFlash * 1.55) * haloPulse;
     this.topperGlowSprite.scale.set(haloSize, haloSize, 1);
     this.topperPointLight.intensity = (2.6 + igniteFlash * 3.4 + blizzard * 0.9) * starIgnite;
 

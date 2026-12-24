@@ -209,12 +209,12 @@ export class HolidaySceneController {
     });
     this.tier = detectPerformanceTier(this.renderer.getContext());
 
-    const maxDpr = this.tier === 'high' ? 2 : this.tier === 'medium' ? 1.5 : 1;
+    const maxDpr = this.tier === 'low' ? 1.0 : 2.0;
     const pixelRatio = Math.min(window.devicePixelRatio || 1, maxDpr);
     this.renderer.setPixelRatio(pixelRatio);
     this.renderer.setSize(width, height);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.14;
+    this.renderer.toneMappingExposure = 1.12;
     this.renderer.shadowMap.enabled = this.tier === 'high';
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.domElement.style.display = 'block';
@@ -263,12 +263,25 @@ export class HolidaySceneController {
       this.controls.autoRotate = false;
     });
 
-    // 5. Post-processing Composer with Selective UnrealBloomPass
-    this.composer = new EffectComposer(this.renderer);
+    // 5. Post-processing Composer with 4x MSAA HalfFloat RenderTarget for razor-sharp edges & true HDR selective bloom
+    const isWebGL2 = this.renderer.capabilities.isWebGL2;
+    const msaaSamples = isWebGL2 && this.tier !== 'low' ? 4 : 0;
+    const composerTarget = new THREE.WebGLRenderTarget(
+      Math.max(1, Math.floor(width * pixelRatio)),
+      Math.max(1, Math.floor(height * pixelRatio)),
+      {
+        type: THREE.HalfFloatType,
+        samples: msaaSamples,
+      }
+    );
+    this.composer = new EffectComposer(this.renderer, composerTarget);
+    this.composer.setPixelRatio(pixelRatio);
+    this.composer.setSize(width, height);
+
     const renderPass = new RenderPass(this.scene, this.camera);
     this.composer.addPass(renderPass);
 
-    const bloomScale = this.tier === 'low' ? 0.35 : this.tier === 'medium' ? 0.65 : 1.0;
+    const bloomScale = this.tier === 'low' ? 0.4 : this.tier === 'medium' ? 0.75 : 1.0;
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(Math.floor(width * bloomScale), Math.floor(height * bloomScale)),
       palette.bloomStrength,
@@ -319,7 +332,14 @@ export class HolidaySceneController {
     this.scene.add(this.coreLightMid);
 
     // 7. Build Scene Layers
-    this.skyAndGround = new SkyAndGround(palette, this.sparkleTexture, this.tier, pixelRatio);
+    const maxAnisotropy = this.renderer.capabilities.getMaxAnisotropy();
+    this.skyAndGround = new SkyAndGround(
+      palette,
+      this.sparkleTexture,
+      this.tier,
+      pixelRatio,
+      maxAnisotropy
+    );
     this.scene.add(this.skyAndGround.group);
 
     this.tree = new ChristmasTree(this.tier);
@@ -737,13 +757,14 @@ export class HolidaySceneController {
     const height = this.container.clientHeight || window.innerHeight;
     this.heroFraming = computeHeroFraming(width, height);
 
-    const maxDpr = this.tier === 'high' ? 2 : 1.5;
+    const maxDpr = this.tier === 'low' ? 1.0 : 2.0;
     const pixelRatio = Math.min(window.devicePixelRatio || 1, maxDpr);
     this.renderer.setPixelRatio(pixelRatio);
     this.renderer.setSize(width, height);
+    this.composer.setPixelRatio(pixelRatio);
     this.composer.setSize(width, height);
 
-    const bloomScale = this.tier === 'low' ? 0.5 : 1.0;
+    const bloomScale = this.tier === 'low' ? 0.4 : this.tier === 'medium' ? 0.75 : 1.0;
     this.bloomPass.setSize(Math.floor(width * bloomScale), Math.floor(height * bloomScale));
 
     this.camera.fov = this.heroFraming.fov;

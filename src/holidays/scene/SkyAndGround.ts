@@ -152,7 +152,8 @@ export class SkyAndGround {
     palette: MoodPalette,
     sparkleTexture: THREE.Texture,
     tier: PerformanceTier,
-    pixelRatio: number
+    pixelRatio: number,
+    maxAnisotropy = 8
   ) {
     // 1. Sky dome with midnight aurora & starfield
     const skyGeo = new THREE.SphereGeometry(54, 48, 32);
@@ -210,7 +211,7 @@ export class SkyAndGround {
     groundGeo.setAttribute('color', new THREE.BufferAttribute(groundColors, 3));
     groundGeo.computeVertexNormals();
 
-    const { bumpMap, roughnessMap } = createSnowSurfaceTextures();
+    const { bumpMap, roughnessMap } = createSnowSurfaceTextures(maxAnisotropy);
     this.bumpMap = bumpMap;
     this.roughnessMap = roughnessMap;
 

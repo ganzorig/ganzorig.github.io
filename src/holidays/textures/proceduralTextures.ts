@@ -117,10 +117,10 @@ function drawBranch(
 }
 
 /**
- * Generates a 512x512 2x2 atlas containing 4 distinct 6-fold dendritic snowflake crystals.
+ * Generates a high-resolution 1024x1024 2x2 atlas containing 4 distinct 6-fold dendritic snowflake crystals.
  */
 export function createSnowflakeAtlasTexture(): THREE.CanvasTexture {
-  const size = 512;
+  const size = 1024;
   const cell = size / 2;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -131,23 +131,23 @@ export function createSnowflakeAtlasTexture(): THREE.CanvasTexture {
   for (let v = 0; v < 4; v++) {
     const cx = (v % 2) * cell + cell * 0.5;
     const cy = Math.floor(v / 2) * cell + cell * 0.5;
-    const radius = cell * 0.42;
+    const radius = cell * 0.43;
 
-    // Soft icy inner halo
-    const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius * 0.75);
-    glow.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
-    glow.addColorStop(0.28, 'rgba(225, 244, 255, 0.34)');
-    glow.addColorStop(0.7, 'rgba(195, 230, 255, 0.08)');
+    // Subtle crisp crystalline core aura (tighter so flakes stay razor-sharp, never fuzzy)
+    const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius * 0.52);
+    glow.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+    glow.addColorStop(0.24, 'rgba(225, 244, 255, 0.24)');
+    glow.addColorStop(0.62, 'rgba(195, 230, 255, 0.04)');
     glow.addColorStop(1, 'rgba(195, 230, 255, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(cx, cy, radius * 0.75, 0, Math.PI * 2);
+    ctx.arc(cx, cy, radius * 0.52, 0, Math.PI * 2);
     ctx.fill();
 
-    // Two passes: subtle bloom stroke + crisp sharp crystal edge
+    // Two passes: delicate icy halo stroke + razor-sharp pure white crystal facets
     const passes = [
-      { color: 'rgba(205, 236, 255, 0.42)', scaleWidth: 2.2 },
-      { color: 'rgba(255, 255, 255, 0.96)', scaleWidth: 1.0 },
+      { color: 'rgba(195, 234, 255, 0.34)', scaleWidth: 1.9 },
+      { color: 'rgba(255, 255, 255, 0.98)', scaleWidth: 0.95 },
     ];
 
     for (const pass of passes) {
@@ -158,7 +158,7 @@ export function createSnowflakeAtlasTexture(): THREE.CanvasTexture {
 
       // Central hexagonal crystal ring
       const hexR = radius * (v === 1 ? 0.24 : 0.16);
-      ctx.lineWidth = 2.0 * pass.scaleWidth;
+      ctx.lineWidth = 3.2 * pass.scaleWidth;
       ctx.beginPath();
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2;
@@ -174,7 +174,7 @@ export function createSnowflakeAtlasTexture(): THREE.CanvasTexture {
       for (let arm = 0; arm < 6; arm++) {
         ctx.save();
         ctx.rotate((arm * Math.PI) / 3);
-        drawBranch(ctx, radius, 2.3 * pass.scaleWidth, v);
+        drawBranch(ctx, radius, 3.6 * pass.scaleWidth, v);
         ctx.restore();
       }
 
@@ -228,9 +228,9 @@ export function createSparkleTexture(size = 256): THREE.CanvasTexture {
   const half = size / 2;
 
   // Center core glow
-  const core = ctx.createRadialGradient(half, half, 0, half, half, half * 0.45);
+  const core = ctx.createRadialGradient(half, half, 0, half, half, half * 0.4);
   core.addColorStop(0, 'rgba(255, 255, 255, 1)');
-  core.addColorStop(0.35, 'rgba(255, 248, 228, 0.55)');
+  core.addColorStop(0.32, 'rgba(255, 248, 228, 0.55)');
   core.addColorStop(1, 'rgba(255, 240, 200, 0)');
   ctx.fillStyle = core;
   ctx.fillRect(0, 0, size, size);
@@ -242,9 +242,9 @@ export function createSparkleTexture(size = 256): THREE.CanvasTexture {
     ctx.rotate(angle);
     const g = ctx.createLinearGradient(-length, 0, length, 0);
     g.addColorStop(0, 'rgba(255, 255, 255, 0)');
-    g.addColorStop(0.45, `rgba(255, 252, 242, ${alpha})`);
-    g.addColorStop(0.5, `rgba(255, 255, 255, ${Math.min(1, alpha * 1.2)})`);
-    g.addColorStop(0.55, `rgba(255, 252, 242, ${alpha})`);
+    g.addColorStop(0.46, `rgba(255, 252, 242, ${alpha})`);
+    g.addColorStop(0.5, `rgba(255, 255, 255, ${Math.min(1, alpha * 1.25)})`);
+    g.addColorStop(0.54, `rgba(255, 252, 242, ${alpha})`);
     g.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = g;
     ctx.beginPath();
@@ -253,10 +253,10 @@ export function createSparkleTexture(size = 256): THREE.CanvasTexture {
     ctx.restore();
   };
 
-  drawSpike(0, half * 0.94, size * 0.022, 0.95);
-  drawSpike(Math.PI / 2, half * 0.94, size * 0.022, 0.95);
-  drawSpike(Math.PI / 4, half * 0.52, size * 0.013, 0.48);
-  drawSpike(-Math.PI / 4, half * 0.52, size * 0.013, 0.48);
+  drawSpike(0, half * 0.94, size * 0.016, 0.98);
+  drawSpike(Math.PI / 2, half * 0.94, size * 0.016, 0.98);
+  drawSpike(Math.PI / 4, half * 0.5, size * 0.01, 0.45);
+  drawSpike(-Math.PI / 4, half * 0.5, size * 0.01, 0.45);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -265,29 +265,27 @@ export function createSparkleTexture(size = 256): THREE.CanvasTexture {
 }
 
 /**
- * Generates subtle snow micro-bump and roughness sparkle textures for the snowy ground plane.
+ * Generates high-resolution 512x512 snow micro-bump and roughness sparkle textures
+ * with anisotropic filtering for crisp ground detail at grazing angles.
  */
-export function createSnowSurfaceTextures(): {
+export function createSnowSurfaceTextures(maxAnisotropy = 8): {
   bumpMap: THREE.CanvasTexture;
   roughnessMap: THREE.CanvasTexture;
 } {
-  const size = 256;
+  const size = 512;
 
-  // Soft undulating wind-swept snow bump map
   const bumpCanvas = document.createElement('canvas');
   bumpCanvas.width = size;
   bumpCanvas.height = size;
   const bCtx = bumpCanvas.getContext('2d')!;
   const bImg = bCtx.createImageData(size, size);
 
-  // Roughness map with crisp crystalline micro-glint specs
   const roughCanvas = document.createElement('canvas');
   roughCanvas.width = size;
   roughCanvas.height = size;
   const rCtx = roughCanvas.getContext('2d')!;
   const rImg = rCtx.createImageData(size, size);
 
-  // Deterministic pseudo-random helper
   const hash = (x: number, y: number) => {
     const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
     return n - Math.floor(n);
@@ -305,16 +303,16 @@ export function createSnowSurfaceTextures(): {
         0.14 * Math.cos(v * 3 - u) +
         0.08 * Math.sin(u * 6 + v * 5);
       const grain = hash(x, y);
-      const bumpVal = Math.max(0, Math.min(255, Math.floor((drift * 0.82 + grain * 0.18) * 255)));
+      const bumpVal = Math.max(0, Math.min(255, Math.floor((drift * 0.8 + grain * 0.2) * 255)));
 
       bImg.data[idx] = bumpVal;
       bImg.data[idx + 1] = bumpVal;
       bImg.data[idx + 2] = bumpVal;
       bImg.data[idx + 3] = 255;
 
-      // Mostly matte snow (roughness ~0.78) with sharp 3% specular ice crystals (roughness ~0.08)
-      const isGlint = grain > 0.968;
-      const roughVal = isGlint ? 18 : Math.floor(178 + grain * 55);
+      // Mostly matte snow with crisp crystalline ice-glint facets
+      const isGlint = grain > 0.962;
+      const roughVal = isGlint ? 14 : Math.floor(176 + grain * 55);
       rImg.data[idx] = roughVal;
       rImg.data[idx + 1] = roughVal;
       rImg.data[idx + 2] = roughVal;
@@ -328,13 +326,15 @@ export function createSnowSurfaceTextures(): {
   const bumpMap = new THREE.CanvasTexture(bumpCanvas);
   bumpMap.wrapS = THREE.RepeatWrapping;
   bumpMap.wrapT = THREE.RepeatWrapping;
-  bumpMap.repeat.set(14, 14);
+  bumpMap.repeat.set(16, 16);
+  bumpMap.anisotropy = Math.min(8, maxAnisotropy);
   bumpMap.needsUpdate = true;
 
   const roughnessMap = new THREE.CanvasTexture(roughCanvas);
   roughnessMap.wrapS = THREE.RepeatWrapping;
   roughnessMap.wrapT = THREE.RepeatWrapping;
-  roughnessMap.repeat.set(18, 18);
+  roughnessMap.repeat.set(20, 20);
+  roughnessMap.anisotropy = Math.min(8, maxAnisotropy);
   roughnessMap.needsUpdate = true;
 
   return { bumpMap, roughnessMap };

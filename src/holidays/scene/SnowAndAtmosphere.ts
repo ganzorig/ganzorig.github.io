@@ -132,14 +132,14 @@ const BOKEH_VERTEX_SHADER = /* glsl */ `
     gl_Position = projectionMatrix * mvPos;
 
     float depth = max(1.0, -mvPos.z);
-    // Soft large depth-of-field foreground bokeh when near camera
-    float nearBoost = smoothstep(10.0, 2.2, depth);
-    gl_PointSize = aSize * (1.0 + nearBoost * 1.45) * uPixelRatio * (28.0 / depth);
-    gl_PointSize = clamp(gl_PointSize, 4.0, 120.0);
+    // Delicate depth-of-field foreground bokeh without hazing the tree or typography
+    float nearBoost = smoothstep(8.5, 2.4, depth);
+    gl_PointSize = aSize * (0.85 + nearBoost * 0.95) * uPixelRatio * (22.0 / depth);
+    gl_PointSize = clamp(gl_PointSize, 4.0, 66.0);
 
-    float fadeNear = smoothstep(0.9, 2.6, depth);
-    float fadeFar = 1.0 - smoothstep(11.0, 18.0, depth);
-    vAlpha = fadeNear * fadeFar * (0.14 + nearBoost * 0.24) * (0.4 + uSnowBoost * 0.6);
+    float fadeNear = smoothstep(1.2, 2.8, depth);
+    float fadeFar = 1.0 - smoothstep(10.0, 16.5, depth);
+    vAlpha = fadeNear * fadeFar * (0.07 + nearBoost * 0.14) * (0.4 + uSnowBoost * 0.6);
   }
 `;
 
