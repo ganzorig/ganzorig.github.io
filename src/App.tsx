@@ -3,6 +3,7 @@ import { CustomCursor } from './components/CustomCursor';
 import { GiftGame } from './components/GiftGame';
 import { HeroWordmark } from './components/HeroWordmark';
 import { HiddenGiftPortal } from './components/HiddenGiftPortal';
+import { HiddenHolidayPortal } from './components/HiddenHolidayPortal';
 import { HudOverlay } from './components/HudOverlay';
 import { MetricsDashboard } from './components/MetricsDashboard';
 import { MongolianScript } from './components/MongolianScript';
@@ -213,9 +214,10 @@ export function App() {
         <>
           {/* Asymmetric Editorial Spatial Stage */}
           <main className="relative z-20 w-full h-full pointer-events-none">
-            {/* Left Architectural Axis: Slender Brush-Calligraphy Traditional Mongolian Script (ᠭᠠᠩᠵᠣᠷᠢᠭ) */}
-            <div className="fixed left-7 sm:left-12 md:left-16 top-1/2 -translate-y-1/2 z-20">
+            {/* Left Architectural Axis: Slender Brush-Calligraphy Traditional Mongolian Script (ᠭᠠᠩᠵᠣᠷᠢᠭ) + Hidden Holiday Portal */}
+            <div className="fixed left-7 sm:left-12 md:left-16 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center">
               <MongolianScript ready={introReady} reducedMotion={reducedMotion} />
+              <HiddenHolidayPortal ready={introReady} onOpenHolidays={openHolidays} />
             </div>
 
             {/* Lower-Right Editorial Anchor: Lowercase "ganzo" Wordmark + Nearby Hidden Gift Portal */}
