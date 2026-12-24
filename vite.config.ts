@@ -7,5 +7,18 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    rollupOptions: {
+      input: {
+        main: 'index.html',
+        holidays: 'holidays/index.html',
+        christmas: 'christmas/index.html',
+      },
+      output: {
+        manualChunks: {
+          three: ['three'],
+          gsap: ['gsap'],
+        },
+      },
+    },
   },
 });

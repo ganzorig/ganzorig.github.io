@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { CustomCursor } from './components/CustomCursor';
 import { GiftGame } from './components/GiftGame';
 import { HeroWordmark } from './components/HeroWordmark';
@@ -12,6 +12,8 @@ import { useReducedMotion } from './hooks/useReducedMotion';
 import { useThemeTransition } from './hooks/useThemeTransition';
 import { trackPageVisit } from './utils/analytics';
 
+const HolidayShowcase = lazy(() => import('./holidays/HolidayShowcase'));
+
 const CHAOS_WHISPERS = [
   'oh no. typography escaped.',
   'please return letters to their grid.',
@@ -21,39 +23,46 @@ const CHAOS_WHISPERS = [
   'double-click anywhere to pretend this never happened.',
 ] as const;
 
-type PageRoute = 'home' | 'gift-game' | 'metrics';
+type PageRoute = 'home' | 'gift-game' | 'metrics' | 'holidays';
 
-function getRouteFromHash(): PageRoute {
+function getRouteFromLocation(): PageRoute {
   if (typeof window === 'undefined') return 'home';
+  const path = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  if (path === 'holidays' || path === 'christmas') return 'holidays';
   const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
   if (hash === 'gift-game') return 'gift-game';
   if (hash === 'metrics' || hash === 'stats') return 'metrics';
+  if (hash === 'holidays' || hash === 'christmas') return 'holidays';
   return 'home';
 }
 
 export function App() {
   const reducedMotion = useReducedMotion();
   const { theme, toggleTheme, fallbackWipe } = useThemeTransition(reducedMotion);
-  const [route, setRoute] = useState<PageRoute>(getRouteFromHash);
+  const [route, setRoute] = useState<PageRoute>(getRouteFromLocation);
   const [solsticeEnabled, setSolsticeEnabled] = useState(true);
-  const [introReady, setIntroReady] = useState(() => getRouteFromHash() !== 'home');
+  const [introReady, setIntroReady] = useState(() => getRouteFromLocation() !== 'home');
   const [hintDismissed, setHintDismissed] = useState(false);
   const [zeroGravity, setZeroGravity] = useState(false);
   const [giftPortalHover, setGiftPortalHover] = useState(false);
   const [chaosIndex, setChaosIndex] = useState(0);
   const lastBgTapRef = useRef(0);
 
-  // Sync hash routing for GitHub Pages compatibility (#gift-game)
+  // Sync hash & popstate routing for GitHub Pages compatibility (#gift-game, #holidays, /holidays)
   useEffect(() => {
-    const onHashChange = () => {
-      const next = getRouteFromHash();
+    const onRouteChange = () => {
+      const next = getRouteFromLocation();
       setRoute(next);
       if (next === 'home') {
         setIntroReady(true);
       }
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('hashchange', onRouteChange);
+    window.addEventListener('popstate', onRouteChange);
+    return () => {
+      window.removeEventListener('hashchange', onRouteChange);
+      window.removeEventListener('popstate', onRouteChange);
+    };
   }, []);
 
   // Update document title & record privacy-friendly visit per page
@@ -63,6 +72,9 @@ export function App() {
       trackPageVisit('/#gift-game');
     } else if (route === 'metrics') {
       document.title = 'Metrics — ganzo';
+    } else if (route === 'holidays') {
+      document.title = 'Happy Holidays — ganzo';
+      trackPageVisit('/holidays');
     } else {
       document.title = 'ganzo — Ganzorig Bayarsaikhan';
       trackPageVisit('/');
@@ -81,30 +93,42 @@ export function App() {
     setRoute('metrics');
   }, []);
 
+  const openHolidays = useCallback(() => {
+    setZeroGravity(false);
+    window.location.hash = 'holidays';
+    setRoute('holidays');
+  }, []);
+
   const exitSubpage = useCallback(() => {
+    if (window.location.pathname !== '/') {
+      window.history.pushState({}, '', '/');
+    }
     window.location.hash = '';
     setRoute('home');
     setIntroReady(true);
   }, []);
 
-  // Secret keyboard shortcuts on Home Page: "gift" -> Gift Game, "stats" -> Metrics
+  // Secret keyboard shortcuts on Home Page: "gift" -> Gift Game, "stats" -> Metrics, "xmas"/"tree" -> Holidays
   useEffect(() => {
     if (route !== 'home') return;
     let buffer = '';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return;
-      buffer = (buffer + e.key.toLowerCase()).slice(-5);
+      buffer = (buffer + e.key.toLowerCase()).slice(-8);
       if (buffer.endsWith('gift')) {
         buffer = '';
         openGiftGame();
-      } else if (buffer === 'stats') {
+      } else if (buffer.endsWith('stats')) {
         buffer = '';
         openMetrics();
+      } else if (buffer.endsWith('xmas') || buffer.endsWith('tree') || buffer.endsWith('holidays')) {
+        buffer = '';
+        openHolidays();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [route, openGiftGame, openMetrics]);
+  }, [route, openGiftGame, openMetrics, openHolidays]);
 
   const handleIntroComplete = useCallback(() => {
     setIntroReady(true);
@@ -133,6 +157,20 @@ export function App() {
   const handleLetterCollision = useCallback(() => {
     setChaosIndex((prev) => (prev + 1) % CHAOS_WHISPERS.length);
   }, []);
+
+  if (route === 'holidays') {
+    return (
+      <Suspense
+        fallback={
+          <div className="w-full h-[100dvh] bg-[#04060a] flex items-center justify-center font-mono text-xs tracking-[0.14em] uppercase text-[#e6c88a]/75">
+            Lighting the winter night…
+          </div>
+        }
+      >
+        <HolidayShowcase onExit={exitSubpage} />
+      </Suspense>
+    );
+  }
 
   return (
     <div

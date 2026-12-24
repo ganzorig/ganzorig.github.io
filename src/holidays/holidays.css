@@ -1,0 +1,102 @@
+.holiday-root {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: #04060a;
+  color: #f4efe6;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Frosted-gold editorial shimmer for the "Happy Holidays" finale */
+@keyframes holiday-gold-shimmer {
+  0% {
+    background-position: 180% 50%;
+  }
+  100% {
+    background-position: -80% 50%;
+  }
+}
+
+.holiday-title-char {
+  display: inline-block;
+  font-family: 'Fraunces', 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-weight: 300;
+  font-variation-settings: 'opsz' 144, 'SOFT' 100, 'WONK' 1;
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  will-change: transform, opacity, filter;
+  animation: holiday-gold-shimmer 7.5s ease-in-out infinite;
+  text-shadow: 0 0 28px rgba(235, 198, 130, 0.14);
+}
+
+.holiday-title-aurora .holiday-title-char {
+  background-image: linear-gradient(
+    112deg,
+    #d6b372 0%,
+    #f8efd8 34%,
+    #ffffff 48%,
+    #e2c182 64%,
+    #9fdcd0 100%
+  );
+}
+
+.holiday-title-hearth .holiday-title-char {
+  background-image: linear-gradient(
+    112deg,
+    #d9954c 0%,
+    #f9e6c4 36%,
+    #fffaf0 50%,
+    #eab268 68%,
+    #d98768 100%
+  );
+}
+
+.holiday-title-crystal .holiday-title-char {
+  background-image: linear-gradient(
+    112deg,
+    #9dcbf2 0%,
+    #eef7ff 36%,
+    #ffffff 50%,
+    #c9e4fb 68%,
+    #e8ddc8 100%
+  );
+}
+
+.holiday-glass-pill {
+  background: rgba(8, 13, 22, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: rgba(244, 239, 230, 0.92);
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.holiday-glass-pill:hover,
+.holiday-glass-pill:focus-visible {
+  background: rgba(16, 24, 38, 0.76);
+  border-color: rgba(232, 200, 140, 0.42);
+  outline: none;
+}
+
+.holiday-glass-pill[data-active='true'] {
+  background: rgba(232, 200, 140, 0.16);
+  border-color: rgba(232, 200, 140, 0.48);
+  color: #fffaf0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holiday-title-char {
+    animation: none;
+    background-position: 48% 50%;
+  }
+}
