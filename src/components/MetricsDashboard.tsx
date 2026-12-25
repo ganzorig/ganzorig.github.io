@@ -121,12 +121,25 @@ export function MetricsDashboard({ onExit }: MetricsDashboardProps) {
           <button
             type="button"
             onClick={onExit}
-            className="hud-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono"
+            title="Back to ganzo"
+            aria-label="Back to ganzo"
+            className="hud-pill inline-flex items-center justify-center rounded-full h-9 w-9"
           >
-            <span aria-hidden="true" style={{ color: 'var(--accent)' }}>
-              ←
-            </span>
-            <span>ganzo</span>
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              style={{ color: 'var(--accent)' }}
+            >
+              <path d="M19 12H5" />
+              <path d="m12 19-7-7 7-7" />
+            </svg>
           </button>
 
           <h1
@@ -153,9 +166,7 @@ export function MetricsDashboard({ onExit }: MetricsDashboardProps) {
                   metrics?.mode === 'global' ? '#06D6A0' : 'var(--accent)',
               }}
             />
-            <span>
-              {metrics?.mode === 'global' ? 'Global (Supabase)' : 'Local fallback'}
-            </span>
+            <span>{metrics?.mode === 'global' ? 'Global' : 'Local'}</span>
           </span>
 
           <button
