@@ -30,7 +30,7 @@ export function HolidayHud({
   onBlizzardPress,
   onExit,
 }: HolidayHudProps) {
-  // Pure fullscreen holiday card mode: single unobtrusive corner eye icon to restore UI
+  // Pure fullscreen holiday card mode: single subtle iOS glass eye icon to restore UI
   if (uiHidden) {
     return (
       <div className="fixed top-4 right-4 sm:top-6 sm:right-6 z-30">
@@ -40,15 +40,15 @@ export function HolidayHud({
           onClick={onToggleHideUi}
           title="Show controls"
           aria-label="Show holiday controls"
-          className="holiday-glass-pill flex h-9 w-9 items-center justify-center rounded-full opacity-35 hover:opacity-100 focus-visible:opacity-100"
+          className="ios-glass-capsule ios-glass-capsule-interactive flex h-10 w-10 items-center justify-center rounded-full opacity-45 hover:opacity-100 focus-visible:opacity-100"
         >
           <svg
-            width="15"
-            height="15"
+            width="16"
+            height="16"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.7"
+            strokeWidth="1.75"
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
@@ -64,16 +64,16 @@ export function HolidayHud({
   const controlsReady = phase !== 'building';
   const backIcon = (
     <svg
-      width="15"
-      height="15"
+      width="16"
+      height="16"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.75"
+      strokeWidth="1.85"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className="text-[#e6c88a]"
+      className="text-white/90"
     >
       <path d="M19 12H5" />
       <path d="m12 19-7-7 7-7" />
@@ -82,7 +82,7 @@ export function HolidayHud({
 
   return (
     <div className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between p-4 sm:p-6 md:p-8">
-      {/* Top Bar: Minimal Icon Controls Only */}
+      {/* Top Bar: iOS Liquid Glass Controls */}
       <header className="flex items-center justify-between gap-3 w-full">
         {onExit ? (
           <button
@@ -91,7 +91,7 @@ export function HolidayHud({
             onClick={onExit}
             title="Back to ganzo"
             aria-label="Back to ganzo"
-            className="holiday-glass-pill pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full"
+            className="ios-glass-capsule ios-glass-capsule-interactive pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full"
           >
             {backIcon}
           </button>
@@ -101,14 +101,14 @@ export function HolidayHud({
             href="/"
             title="Back to ganzo"
             aria-label="Back to ganzo"
-            className="holiday-glass-pill pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full no-underline"
+            className="ios-glass-capsule ios-glass-capsule-interactive pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full no-underline"
           >
             {backIcon}
           </a>
         )}
 
-        {/* Unified compact icon pill: Chimes · Replay · Clean Mode */}
-        <div className="holiday-glass-pill pointer-events-auto inline-flex items-center gap-0.5 rounded-full p-1">
+        {/* Unified iOS glass pill: Chimes · Replay · Clean Mode */}
+        <div className="ios-glass-capsule pointer-events-auto inline-flex items-center gap-1 rounded-full p-1">
           <button
             id="holiday-sound-toggle"
             type="button"
@@ -116,19 +116,16 @@ export function HolidayHud({
             title={soundEnabled ? 'Mute chimes' : 'Enable chimes'}
             aria-pressed={soundEnabled}
             aria-label={soundEnabled ? 'Mute holiday chimes' : 'Enable holiday chimes'}
-            className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors duration-200 ${
-              soundEnabled
-                ? 'bg-white/14 text-[#f0d494]'
-                : 'text-[#f4efe6]/55 hover:bg-white/10 hover:text-[#f4efe6]'
-            }`}
+            data-active={soundEnabled}
+            className="ios-glass-icon-btn flex h-8 w-8 items-center justify-center rounded-full"
           >
             <svg
-              width="14"
-              height="14"
+              width="15"
+              height="15"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.75"
+              strokeWidth="1.8"
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"
@@ -154,15 +151,15 @@ export function HolidayHud({
             onClick={onReplay}
             title="Replay animation"
             aria-label="Replay orbital build animation"
-            className="flex h-7 w-7 items-center justify-center rounded-full text-[#f4efe6]/70 transition-colors duration-200 hover:bg-white/10 hover:text-[#f0d494]"
+            className="ios-glass-icon-btn flex h-8 w-8 items-center justify-center rounded-full"
           >
             <svg
-              width="13"
-              height="13"
+              width="14"
+              height="14"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.8"
+              strokeWidth="1.85"
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"
@@ -178,15 +175,15 @@ export function HolidayHud({
             onClick={onToggleHideUi}
             title="Hide controls"
             aria-label="Hide interface for pure holiday card view"
-            className="flex h-7 w-7 items-center justify-center rounded-full text-[#f4efe6]/70 transition-colors duration-200 hover:bg-white/10 hover:text-[#f4efe6]"
+            className="ios-glass-icon-btn flex h-8 w-8 items-center justify-center rounded-full"
           >
             <svg
-              width="14"
-              height="14"
+              width="15"
+              height="15"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.7"
+              strokeWidth="1.75"
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"
@@ -200,17 +197,17 @@ export function HolidayHud({
         </div>
       </header>
 
-      {/* Bottom Bar: Single Ultra-Minimal Floating Capsule (3 Mood Dots · Blizzard Icon · Wish Count) */}
+      {/* Bottom Bar: Single iOS Liquid Glass Dock (3 Mood Dots · Blizzard Icon · Wish Count) */}
       <footer
         className={`flex justify-center w-full transition-opacity duration-700 ${
           controlsReady ? 'opacity-100' : 'opacity-0'
         }`}
       >
-        <div className="holiday-glass-pill pointer-events-auto inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5">
+        <div className="ios-glass-capsule pointer-events-auto inline-flex items-center gap-1 rounded-full p-1.5">
           <div
             role="group"
             aria-label="Lighting mood palette"
-            className="inline-flex items-center gap-1"
+            className="inline-flex items-center gap-0.5"
           >
             {MOOD_ORDER.map((id) => {
               const p = MOOD_PALETTES[id];
@@ -224,16 +221,19 @@ export function HolidayHud({
                   title={p.label}
                   aria-label={p.label}
                   aria-pressed={isActive}
-                  className="flex h-7 w-7 items-center justify-center rounded-full transition-transform duration-300 hover:scale-110 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#e6c88a]"
+                  data-active={isActive}
+                  className="ios-glass-icon-btn flex h-8 w-8 items-center justify-center rounded-full"
                 >
                   <span
                     aria-hidden="true"
                     className={`inline-block rounded-full transition-all duration-300 ${
-                      isActive ? 'h-3.5 w-3.5 ring-2 ring-white/80 ring-offset-2 ring-offset-[#080d16]' : 'h-2.5 w-2.5 opacity-65 hover:opacity-100'
+                      isActive ? 'h-3.5 w-3.5 ring-1 ring-white/85' : 'h-2.5 w-2.5 opacity-80'
                     }`}
                     style={{
                       backgroundColor: p.swatch,
-                      boxShadow: isActive ? `0 0 12px ${p.swatch}` : 'none',
+                      boxShadow: isActive
+                        ? `0 0 12px ${p.swatch}, inset 0 1px 1px rgba(255,255,255,0.6)`
+                        : 'inset 0 1px 1px rgba(255,255,255,0.45)',
                     }}
                   />
                 </button>
@@ -243,7 +243,7 @@ export function HolidayHud({
 
           <span
             aria-hidden="true"
-            className="mx-0.5 inline-block h-3.5 w-px bg-white/15"
+            className="mx-1 inline-block h-4 w-px bg-white/20"
           />
 
           <button
@@ -261,13 +261,10 @@ export function HolidayHud({
             onPointerCancel={() => onBlizzardPress(false)}
             title="Hold for snow globe swirl (or hold Space)"
             aria-label="Hold to trigger snow globe blizzard swirl"
-            className={`flex h-7 w-7 items-center justify-center rounded-full transition-all duration-200 ${
-              blizzardActive
-                ? 'bg-[#8fd4ff]/25 text-[#d9f4ff] scale-110'
-                : 'text-[#b8e8ff]/75 hover:bg-white/10 hover:text-[#e2f6ff]'
-            }`}
+            data-active={blizzardActive}
+            className="ios-glass-icon-btn flex h-8 w-8 items-center justify-center rounded-full"
           >
-            <span aria-hidden="true" className="text-[13px] leading-none">
+            <span aria-hidden="true" className="text-[14px] leading-none text-[#d2f0ff]">
               ❄
             </span>
           </button>
@@ -276,12 +273,12 @@ export function HolidayHud({
             <>
               <span
                 aria-hidden="true"
-                className="mx-0.5 inline-block h-3.5 w-px bg-white/15"
+                className="mx-1 inline-block h-4 w-px bg-white/20"
               />
               <span
                 aria-live="polite"
                 title={`${wishCount} ${wishCount === 1 ? 'wish' : 'wishes'} hung`}
-                className="inline-flex items-center gap-1 pr-1.5 font-mono text-[11px] tabular-nums text-[#ebd094]"
+                className="inline-flex items-center gap-1 px-2 font-mono text-[11px] tabular-nums text-[#f6deb0]"
               >
                 <span aria-hidden="true">✦</span>
                 <span>{wishCount}</span>

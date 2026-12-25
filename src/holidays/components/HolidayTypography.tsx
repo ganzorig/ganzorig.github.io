@@ -3,21 +3,22 @@ import gsap from 'gsap';
 import type { LightingMood } from '../types';
 
 interface HolidayTypographyProps {
+  headline?: string;
   visible: boolean;
   revealKey: number;
   mood: LightingMood;
   reducedMotion: boolean;
 }
 
-const HEADLINE = 'Happy Holidays';
-
 export function HolidayTypography({
+  headline = 'Happy Holidays',
   visible,
   revealKey,
   mood,
   reducedMotion,
 }: HolidayTypographyProps) {
   const charsRef = useRef<Array<HTMLSpanElement | null>>([]);
+  charsRef.current.length = headline.length;
 
   useEffect(() => {
     const chars = charsRef.current.filter(Boolean) as HTMLSpanElement[];
@@ -54,7 +55,7 @@ export function HolidayTypography({
     return () => {
       tween.kill();
     };
-  }, [visible, revealKey, reducedMotion]);
+  }, [headline, visible, revealKey, reducedMotion]);
 
   const moodClass =
     mood === 'classic-hearth'
@@ -75,14 +76,14 @@ export function HolidayTypography({
           fontSize: 'clamp(2.25rem, 5.2vw, 4.35rem)',
         }}
       >
-        {Array.from(HEADLINE).map((ch, idx) =>
+        {Array.from(headline).map((ch, idx) =>
           ch === ' ' ? (
-            <span key={idx} className="inline-block w-[0.28em]" aria-hidden="true">
+            <span key={`${headline}-${idx}`} className="inline-block w-[0.28em]" aria-hidden="true">
               &nbsp;
             </span>
           ) : (
             <span
-              key={idx}
+              key={`${headline}-${idx}`}
               ref={(el) => {
                 charsRef.current[idx] = el;
               }}

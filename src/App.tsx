@@ -24,16 +24,18 @@ const CHAOS_WHISPERS = [
   'double-click anywhere to pretend this never happened.',
 ] as const;
 
-type PageRoute = 'home' | 'gift-game' | 'metrics' | 'holidays';
+type PageRoute = 'home' | 'gift-game' | 'metrics' | 'holidays' | 'christmas';
 
 function getRouteFromLocation(): PageRoute {
   if (typeof window === 'undefined') return 'home';
   const path = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
-  if (path === 'holidays' || path === 'christmas') return 'holidays';
+  if (path === 'christmas') return 'christmas';
+  if (path === 'holidays') return 'holidays';
   const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
   if (hash === 'gift-game') return 'gift-game';
   if (hash === 'metrics' || hash === 'stats') return 'metrics';
-  if (hash === 'holidays' || hash === 'christmas') return 'holidays';
+  if (hash === 'christmas') return 'christmas';
+  if (hash === 'holidays') return 'holidays';
   return 'home';
 }
 
@@ -48,7 +50,7 @@ export function App() {
   const [chaosIndex, setChaosIndex] = useState(0);
   const lastBgTapRef = useRef(0);
 
-  // Sync hash & popstate routing for GitHub Pages compatibility (#gift-game, #holidays, /holidays)
+  // Sync hash & popstate routing for GitHub Pages compatibility (#gift-game, #holidays, #christmas)
   useEffect(() => {
     const onRouteChange = () => {
       const next = getRouteFromLocation();
@@ -72,6 +74,9 @@ export function App() {
       trackPageVisit('/#gift-game');
     } else if (route === 'metrics') {
       document.title = 'Metrics — ganzo';
+    } else if (route === 'christmas') {
+      document.title = 'Merry Christmas — ganzo';
+      trackPageVisit('/christmas');
     } else if (route === 'holidays') {
       document.title = 'Happy Holidays — ganzo';
       trackPageVisit('/holidays');
@@ -158,7 +163,7 @@ export function App() {
     setChaosIndex((prev) => (prev + 1) % CHAOS_WHISPERS.length);
   }, []);
 
-  if (route === 'holidays') {
+  if (route === 'holidays' || route === 'christmas') {
     return (
       <Suspense
         fallback={
@@ -167,7 +172,10 @@ export function App() {
           </div>
         }
       >
-        <HolidayShowcase onExit={exitSubpage} />
+        <HolidayShowcase
+          headline={route === 'christmas' ? 'Merry Christmas' : 'Happy Holidays'}
+          onExit={exitSubpage}
+        />
       </Suspense>
     );
   }

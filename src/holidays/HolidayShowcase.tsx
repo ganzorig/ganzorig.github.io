@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import type { LightingMood } from './types';
 import { HolidaySceneController } from './scene/HolidaySceneController';
@@ -7,13 +7,29 @@ import { HolidayHud } from './components/HolidayHud';
 import './holidays.css';
 
 interface HolidayShowcaseProps {
+  headline?: string;
   onExit?: () => void;
 }
 
-export function HolidayShowcase({ onExit }: HolidayShowcaseProps) {
+function detectDefaultHeadline(): string {
+  if (typeof window === 'undefined') return 'Happy Holidays';
+  const path = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+  if (path === 'christmas' || hash === 'christmas') {
+    return 'Merry Christmas';
+  }
+  return 'Happy Holidays';
+}
+
+export function HolidayShowcase({ headline, onExit }: HolidayShowcaseProps) {
   const reducedMotion = useReducedMotion();
   const mountRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<HolidaySceneController | null>(null);
+
+  const resolvedHeadline = useMemo(
+    () => headline ?? detectDefaultHeadline(),
+    [headline]
+  );
 
   const [mood, setMood] = useState<LightingMood>('midnight-aurora');
   const [phase, setPhase] = useState<'building' | 'finale' | 'interactive'>(
@@ -100,15 +116,16 @@ export function HolidayShowcase({ onExit }: HolidayShowcaseProps) {
         role="img"
       />
 
-      {/* Editorial "Happy Holidays" Finale Reveal */}
+      {/* Editorial Finale Reveal ("Happy Holidays" on /holidays, "Merry Christmas" on /christmas) */}
       <HolidayTypography
+        headline={resolvedHeadline}
         visible={titleVisible}
         revealKey={revealKey}
         mood={mood}
         reducedMotion={reducedMotion}
       />
 
-      {/* Minimal Glassmorphic Interactive HUD */}
+      {/* iOS Liquid Glass Interactive Controller HUD */}
       <HolidayHud
         mood={mood}
         phase={phase}
