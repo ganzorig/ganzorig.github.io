@@ -92,7 +92,7 @@ const GIFT_PALETTES: GiftPalette[] = [
 const GARLAND_COLORS = ['#E63956', '#FFD166', '#11B58C', '#3B82F6', '#FF70A6', '#F26B3A'];
 
 const BASE_SPEED = 330;
-const MAX_SPEED = 860;
+const MAX_SPEED = 990;
 const GRAVITY = 2150;
 const JUMP_VELOCITY = -760;
 
@@ -451,23 +451,52 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
     const spawnObstacle = () => {
       const palette = GIFT_PALETTES[Math.floor(Math.random() * GIFT_PALETTES.length)];
       const roll = Math.random();
+      // Ramps smoothly from 0 at 450 pts up to 1 at 1,850 pts for long-run challenge
+      const longRun = Math.min(1, Math.max(0, (g.score - 450) / 1400));
 
-      if (g.score > 160 && roll < 0.22) {
+      const flyingChance = 0.22 + longRun * 0.1;
+      const twinChance = g.score > 500 ? 0.12 + longRun * 0.14 : 0;
+      const stackedChance = 0.26 + longRun * 0.08;
+
+      if (g.score > 160 && roll < flyingChance) {
         // Winged origami flying gift (nod to Tearaway paper-plane aesthetic!)
         const size = 34;
         g.obstacles.push({
           x: g.width + 44,
-          y: g.groundY - 62 - Math.random() * 28,
+          y: g.groundY - (58 + Math.random() * (28 + longRun * 14)),
           width: size,
           height: size,
           palette,
           flying: true,
           bobPhase: Math.random() * Math.PI * 2,
         });
-      } else if (g.score > 70 && roll < 0.48) {
+      } else if (g.score > 500 && roll < flyingChance + twinChance) {
+        // Tight side-by-side twin gift cluster on longer runs (requires a clean full jump)
+        const w1 = 30 + Math.floor(Math.random() * 8);
+        const h1 = 32 + Math.floor(Math.random() * 12);
+        const w2 = 30 + Math.floor(Math.random() * 8);
+        const h2 = 36 + Math.floor(Math.random() * 14);
+        const secondPalette =
+          GIFT_PALETTES[(GIFT_PALETTES.indexOf(palette) + 1) % GIFT_PALETTES.length];
+        const gap = 8 + Math.floor(Math.random() * 8);
+        g.obstacles.push({
+          x: g.width + 44,
+          y: g.groundY - h1,
+          width: w1,
+          height: h1,
+          palette,
+        });
+        g.obstacles.push({
+          x: g.width + 44 + w1 + gap,
+          y: g.groundY - h2,
+          width: w2,
+          height: h2,
+          palette: secondPalette,
+        });
+      } else if (g.score > 70 && roll < flyingChance + twinChance + stackedChance) {
         // Stacked double papercraft gift tower
         const width = 38 + Math.floor(Math.random() * 8);
-        const height = 56 + Math.floor(Math.random() * 10);
+        const height = 56 + Math.floor(Math.random() * (10 + longRun * 8));
         const topPalette =
           GIFT_PALETTES[(GIFT_PALETTES.indexOf(palette) + 2) % GIFT_PALETTES.length];
         g.obstacles.push({
@@ -1722,8 +1751,11 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
         g.nextSpawnIn -= dt;
         if (g.nextSpawnIn <= 0) {
           spawnObstacle();
-          const minGapSec = Math.max(0.58, 1.18 - (g.speed - BASE_SPEED) / 920);
-          g.nextSpawnIn = minGapSec + Math.random() * 0.72;
+          const longRun = Math.min(1, Math.max(0, (g.score - 450) / 1400));
+          const speedRatio = Math.max(0, (g.speed - effectiveBase) / Math.max(1, effectiveMax - effectiveBase));
+          const minGapSec = Math.max(0.46, 1.16 - speedRatio * 0.56 - longRun * 0.14);
+          const randomSlack = Math.max(0.34, 0.72 - longRun * 0.34);
+          g.nextSpawnIn = minGapSec + Math.random() * randomSlack;
         }
 
         // Forgiving AABB collision
@@ -1734,11 +1766,12 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
         const px2 = p.x + p.width - 7;
         const py2 = p.y - 3;
 
+        const longRunMotion = Math.min(1, Math.max(0, (g.score - 450) / 1400));
         for (let i = g.obstacles.length - 1; i >= 0; i--) {
           const ob = g.obstacles[i];
           ob.x -= g.speed * dt;
           if (ob.flying && ob.bobPhase !== undefined) {
-            ob.bobPhase += dt * 4.2;
+            ob.bobPhase += dt * (4.2 + longRunMotion * 1.4);
           }
 
           if (ob.x + ob.width < -70) {
@@ -1746,9 +1779,10 @@ export function GiftGame({ theme, onExit }: GiftGameProps) {
             continue;
           }
 
+          const bobAmp = 8 + longRunMotion * 4;
           const obY =
             ob.flying && ob.bobPhase !== undefined
-              ? ob.y + Math.sin(ob.bobPhase) * 8
+              ? ob.y + Math.sin(ob.bobPhase) * bobAmp
               : ob.y;
 
           const ox1 = ob.x + hitPadX;
