@@ -54,10 +54,13 @@ export interface MoodPalette {
   bloomRadius: number;
 }
 
+export type SecretOrnamentId = 'ella' | 'amelia';
+
 export interface HolidaySceneCallbacks {
   onPhaseChange?: (phase: 'building' | 'finale' | 'interactive') => void;
   onFinaleReveal?: () => void;
   onWishCountChange?: (count: number) => void;
   onBlizzardChange?: (active: boolean) => void;
   onOrnamentHoverChange?: (hovering: boolean) => void;
+  onSecretOrnamentFound?: (id: SecretOrnamentId) => void;
 }

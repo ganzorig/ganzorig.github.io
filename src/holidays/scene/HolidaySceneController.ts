@@ -10,6 +10,7 @@ import type {
   LightingMood,
   MoodPalette,
   PerformanceTier,
+  SecretOrnamentId,
 } from '../types';
 import { MOOD_PALETTES } from '../palettes';
 import {
@@ -846,24 +847,41 @@ export class HolidaySceneController {
     if (!this.isIntroPlaying && now - this.lastHoverRaycast > 42) {
       this.lastHoverRaycast = now;
       this.raycaster.setFromCamera(this.pointerNdc, this.camera);
-      const hits = this.raycaster.intersectObjects(this.ornaments.baubleMeshes, false);
 
-      if (hits.length > 0 && hits[0].instanceId !== undefined) {
-        const mesh = hits[0].object as THREE.InstancedMesh;
-        const finishIdx = mesh.userData.finishIdx as number;
-        const instanceIdx = hits[0].instanceId;
-        const key = `${finishIdx}:${instanceIdx}`;
+      // Check secret heirloom ornaments ("Ella" & "Amelia") first
+      const secretHits = this.raycaster.intersectObjects(
+        this.ornaments.secretOrnamentHitMeshes,
+        false
+      );
+      if (secretHits.length > 0) {
+        const secretId = secretHits[0].object.userData.secretId as SecretOrnamentId;
+        const key = `secret:${secretId}`;
         if (key !== this.lastHoveredKey) {
           this.lastHoveredKey = key;
-          const seed = this.ornaments.triggerBaubleSway(finishIdx, instanceIdx);
-          if (seed !== null) {
-            this.chimeSynth.playHoverChime(seed);
-          }
+          this.ornaments.triggerSecretHover(secretId);
+          this.chimeSynth.playHoverChime(secretId === 'ella' ? 7 : 9);
           this.callbacks.onOrnamentHoverChange?.(true);
         }
-      } else if (this.lastHoveredKey !== '') {
-        this.lastHoveredKey = '';
-        this.callbacks.onOrnamentHoverChange?.(false);
+      } else {
+        const hits = this.raycaster.intersectObjects(this.ornaments.baubleMeshes, false);
+
+        if (hits.length > 0 && hits[0].instanceId !== undefined) {
+          const mesh = hits[0].object as THREE.InstancedMesh;
+          const finishIdx = mesh.userData.finishIdx as number;
+          const instanceIdx = hits[0].instanceId;
+          const key = `${finishIdx}:${instanceIdx}`;
+          if (key !== this.lastHoveredKey) {
+            this.lastHoveredKey = key;
+            const seed = this.ornaments.triggerBaubleSway(finishIdx, instanceIdx);
+            if (seed !== null) {
+              this.chimeSynth.playHoverChime(seed);
+            }
+            this.callbacks.onOrnamentHoverChange?.(true);
+          }
+        } else if (this.lastHoveredKey !== '') {
+          this.lastHoveredKey = '';
+          this.callbacks.onOrnamentHoverChange?.(false);
+        }
       }
     }
   };
@@ -874,10 +892,14 @@ export class HolidaySceneController {
     this.pointerDownPos = { x: e.clientX, y: e.clientY, time: performance.now() };
     this.lastUserInteraction = performance.now();
 
-    // Test whether press started on the tree or on empty night sky background
+    // Test whether press started on the tree or secret ornaments vs empty night sky background
     this.raycaster.setFromCamera(this.pointerNdc, this.camera);
+    const secretHits = this.raycaster.intersectObjects(
+      this.ornaments.secretOrnamentHitMeshes,
+      false
+    );
     const treeHits = this.raycaster.intersectObject(this.tree.raycastTarget, false);
-    this.pointerDownOnTree = treeHits.length > 0;
+    this.pointerDownOnTree = secretHits.length > 0 || treeHits.length > 0;
 
     // Pressing & holding anywhere on the background triggers the magical Blizzard Swirl!
     if (!this.pointerDownOnTree) {
@@ -905,10 +927,32 @@ export class HolidaySceneController {
       e.clientY - this.pointerDownPos.y
     );
 
-    // Clean click/tap on a tree branch hangs a brand-new glowing custom wish ornament!
+    // Clean click/tap: first check if the visitor found Ella's or Amelia's secret ornament!
     if (dragDist < 12 && elapsedMs < 850) {
       this.updatePointerNdc(e.clientX, e.clientY);
       this.raycaster.setFromCamera(this.pointerNdc, this.camera);
+
+      const secretHits = this.raycaster.intersectObjects(
+        this.ornaments.secretOrnamentHitMeshes,
+        false
+      );
+      if (secretHits.length > 0) {
+        const secretId = secretHits[0].object.userData.secretId as SecretOrnamentId;
+        const found = this.ornaments.revealSecretOrnament(secretId);
+        if (found) {
+          this.snow.emitSparkleBurst(
+            found.position,
+            68,
+            found.accent,
+            new THREE.Color('#fff5dc'),
+            2.1
+          );
+        }
+        this.chimeSynth.playStarIgnitionChime();
+        this.callbacks.onSecretOrnamentFound?.(secretId);
+        return;
+      }
+
       const treeHits = this.raycaster.intersectObject(this.tree.raycastTarget, false);
       if (treeHits.length > 0) {
         const hitPoint = treeHits[0].point.clone();

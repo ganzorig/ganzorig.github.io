@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
-import type { MoodPalette, PerformanceTier } from '../types';
+import type { MoodPalette, PerformanceTier, SecretOrnamentId } from '../types';
 import {
   type BranchAnchor,
   TREE_BASE_Y,
@@ -35,6 +35,24 @@ interface WishOrnamentRecord {
   coreMat: THREE.MeshStandardMaterial;
   swayPhase: number;
   swayEnergy: number;
+}
+
+interface SecretOrnamentRecord {
+  id: SecretOrnamentId;
+  group: THREE.Group;
+  medallionMesh: THREE.Mesh;
+  haloRing: THREE.Mesh;
+  haloMat: THREE.MeshStandardMaterial;
+  glowSprite: THREE.Sprite;
+  glowMat: THREE.SpriteMaterial;
+  medallionTex: THREE.CanvasTexture;
+  worldPosition: THREE.Vector3;
+  heightNorm: number;
+  baseAngle: number;
+  accentColor: THREE.Color;
+  swayPhase: number;
+  swayEnergy: number;
+  found: boolean;
 }
 
 const FAIRY_VERTEX_SHADER = /* glsl */ `
@@ -276,9 +294,72 @@ function springPop(x: number): number {
   return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
 }
 
+/**
+ * Creates a glowing circular etched-glass medallion texture with a hidden name inside ("Ella" / "Amelia").
+ */
+function createSecretNameMedallionTexture(name: string, accentHex: string): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const half = size / 2;
+
+  ctx.clearRect(0, 0, size, size);
+
+  // Soft translucent luminous disc inside the crystal orb
+  const bg = ctx.createRadialGradient(half, half, 12, half, half, half * 0.9);
+  bg.addColorStop(0, 'rgba(255, 250, 238, 0.42)');
+  bg.addColorStop(0.58, `${accentHex}38`);
+  bg.addColorStop(0.88, `${accentHex}16`);
+  bg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.arc(half, half, half * 0.9, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Delicate double filigree circle
+  ctx.strokeStyle = 'rgba(255, 236, 194, 0.78)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(half, half, half * 0.78, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = `${accentHex}aa`;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(half, half, half * 0.7, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Tiny top & bottom star glints
+  ctx.fillStyle = '#fff5dc';
+  ctx.font = '32px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('✦', half, half - 118);
+  ctx.fillText('✦', half, half + 120);
+
+  // Hidden calligraphic name etched in luminous gold-ivory
+  ctx.save();
+  ctx.shadowColor = accentHex;
+  ctx.shadowBlur = 22;
+  ctx.fillStyle = '#fffaf0';
+  ctx.font = 'italic 600 108px "Fraunces", "Cormorant Garamond", Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(name, half, half + 4);
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export class OrnamentsAndLights {
   public readonly group = new THREE.Group();
   public readonly baubleMeshes: THREE.InstancedMesh[] = [];
+  public readonly secretOrnamentHitMeshes: THREE.Mesh[] = [];
   public readonly topperWorldPosition = new THREE.Vector3(0, TREE_TOP_Y + 0.32, 0);
 
   private readonly baubleMaterials: THREE.MeshPhysicalMaterial[] = [];
@@ -323,6 +404,14 @@ export class OrnamentsAndLights {
   private readonly wishGeo: THREE.SphereGeometry;
   private readonly wishCapGeo: THREE.BufferGeometry;
   private readonly wishShellMat: THREE.MeshPhysicalMaterial;
+
+  private readonly secretRecords: SecretOrnamentRecord[] = [];
+  private readonly secretGlobeGeo: THREE.SphereGeometry;
+  private readonly secretGlobeMat: THREE.MeshPhysicalMaterial;
+  private readonly secretMedallionGeo: THREE.CircleGeometry;
+  private readonly secretHaloGeo: THREE.TorusGeometry;
+  private readonly secretHitGeo: THREE.SphereGeometry;
+  private readonly secretHitMat: THREE.MeshBasicMaterial;
 
   private readonly dummy = new THREE.Object3D();
   private readonly tmpVec = new THREE.Vector3();
@@ -686,6 +775,160 @@ export class OrnamentsAndLights {
       envMapIntensity: 2.4,
     });
     this.group.add(this.wishGroup);
+
+    // --- 9. Hidden Heirloom Crystal Ornaments ("Ella" & "Amelia") ---
+    this.secretGlobeGeo = new THREE.SphereGeometry(0.155, 32, 24);
+    this.secretGlobeMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#fff9f0'),
+      metalness: 0.14,
+      roughness: 0.04,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.02,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+      envMapIntensity: 2.6,
+    });
+    this.secretMedallionGeo = new THREE.CircleGeometry(0.128, 32);
+    this.secretHaloGeo = new THREE.TorusGeometry(0.192, 0.0085, 12, 42);
+    this.secretHitGeo = new THREE.SphereGeometry(0.25, 14, 12);
+    this.secretHitMat = new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      colorWrite: false,
+    });
+
+    const secretConfigs: Array<{
+      id: SecretOrnamentId;
+      name: string;
+      accentHex: string;
+      heightNorm: number;
+      angle: number;
+    }> = [
+      // Ella: front-left mid-lower outer bough (glints subtly from hero framing)
+      { id: 'ella', name: 'Ella', accentHex: '#f4b6c2', heightNorm: 0.35, angle: Math.PI * 0.68 },
+      // Amelia: right-side mid-upper outer bough (rewards orbiting & close inspection)
+      { id: 'amelia', name: 'Amelia', accentHex: '#9ee6f5', heightNorm: 0.52, angle: Math.PI * 0.16 },
+    ];
+
+    for (const cfg of secretConfigs) {
+      const y = TREE_BASE_Y + cfg.heightNorm * TREE_HEIGHT;
+      const r = getTreeRadiusAt(cfg.heightNorm) * 1.04;
+      const worldPosition = new THREE.Vector3(
+        Math.cos(cfg.angle) * r,
+        y,
+        Math.sin(cfg.angle) * r
+      );
+
+      const holder = new THREE.Group();
+      holder.position.copy(worldPosition);
+      holder.scale.setScalar(0.0001);
+
+      // Etched glowing name medallion suspended inside the crystal globe
+      const medallionTex = createSecretNameMedallionTexture(cfg.name, cfg.accentHex);
+      const medallionMat = new THREE.MeshBasicMaterial({
+        map: medallionTex,
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const medallionMesh = new THREE.Mesh(this.secretMedallionGeo, medallionMat);
+      medallionMesh.rotation.y = Math.atan2(worldPosition.x, worldPosition.z);
+      holder.add(medallionMesh);
+
+      // Clearcoat outer crystal sphere
+      const globe = new THREE.Mesh(this.secretGlobeGeo, this.secretGlobeMat);
+      holder.add(globe);
+
+      // Rotating golden filigree ring orbiting the heirloom locket
+      const accentColor = new THREE.Color(cfg.accentHex);
+      const haloMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color('#f7e2ad'),
+        emissive: accentColor.clone(),
+        emissiveIntensity: 0.95,
+        metalness: 0.94,
+        roughness: 0.14,
+        envMapIntensity: 2.1,
+      });
+      const haloRing = new THREE.Mesh(this.secretHaloGeo, haloMat);
+      haloRing.rotation.x = 0.42;
+      holder.add(haloRing);
+
+      // Metallic crown cap + hanging hook
+      const cap = new THREE.Mesh(this.wishCapGeo, this.capMaterial);
+      cap.scale.setScalar(0.155);
+      holder.add(cap);
+
+      // Subtle inner magical glow sprite
+      const glowMat = new THREE.SpriteMaterial({
+        map: glowTexture,
+        color: accentColor.clone(),
+        transparent: true,
+        opacity: 0.46,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const glowSprite = new THREE.Sprite(glowMat);
+      glowSprite.scale.set(0.62, 0.62, 1);
+      holder.add(glowSprite);
+
+      // Generous invisible raycast hit sphere for effortless desktop/touch clicking
+      const hitMesh = new THREE.Mesh(this.secretHitGeo, this.secretHitMat);
+      hitMesh.userData.secretId = cfg.id;
+      holder.add(hitMesh);
+      this.secretOrnamentHitMeshes.push(hitMesh);
+
+      this.group.add(holder);
+
+      this.secretRecords.push({
+        id: cfg.id,
+        group: holder,
+        medallionMesh,
+        haloRing,
+        haloMat,
+        glowSprite,
+        glowMat,
+        medallionTex,
+        worldPosition,
+        heightNorm: cfg.heightNorm,
+        baseAngle: Math.atan2(worldPosition.x, worldPosition.z),
+        accentColor,
+        swayPhase: cfg.id === 'ella' ? 0.6 : 3.2,
+        swayEnergy: 0,
+        found: false,
+      });
+    }
+  }
+
+  /**
+   * Triggers a gentle magical sway when hovering over Ella's or Amelia's hidden ornament.
+   */
+  public triggerSecretHover(id: SecretOrnamentId): void {
+    const rec = this.secretRecords.find((r) => r.id === id);
+    if (!rec) return;
+    rec.swayEnergy = Math.min(1.2, rec.swayEnergy + 0.85);
+  }
+
+  /**
+   * Marks Ella's or Amelia's hidden ornament as discovered with a celebratory pulse and returns its 3D location.
+   */
+  public revealSecretOrnament(
+    id: SecretOrnamentId
+  ): { position: THREE.Vector3; accent: THREE.Color } | null {
+    const rec = this.secretRecords.find((r) => r.id === id);
+    if (!rec) return null;
+    rec.found = true;
+    rec.swayEnergy = 1.4;
+    gsap.fromTo(
+      rec.group.scale,
+      { x: 1.32, y: 1.32, z: 1.32 },
+      { x: 1.08, y: 1.08, z: 1.08, duration: 0.9, ease: 'elastic.out(1.1, 0.4)' }
+    );
+    return {
+      position: rec.worldPosition.clone(),
+      accent: rec.accentColor.clone(),
+    };
   }
 
   /**
@@ -930,6 +1173,38 @@ export class OrnamentsAndLights {
       rec.coreMat.emissiveIntensity = 2.0 + 0.45 * Math.sin(elapsed * 3.2 + rec.swayPhase);
     }
 
+    // 7. Hidden Ella & Amelia heirloom ornaments rising pop-in, delicate rotation & shimmer
+    for (const rec of this.secretRecords) {
+      const waveStart = rec.heightNorm * 0.78 + 0.06;
+      const localProg = THREE.MathUtils.clamp((buildProgress - waveStart) / 0.16, 0, 1);
+      const pop = springPop(localProg);
+      const targetBase = rec.found ? 1.08 : 1.0;
+      if (localProg < 0.999) {
+        rec.group.scale.setScalar(Math.max(0.0001, pop * targetBase));
+      } else if (!rec.found) {
+        rec.group.scale.setScalar(1.0);
+      }
+
+      rec.swayEnergy = Math.max(0, rec.swayEnergy - safeDt * 0.45);
+      const swing =
+        Math.sin(elapsed * (2.2 + blizzard * 3.2) + rec.swayPhase) *
+        (0.05 + rec.swayEnergy * 0.22 + blizzard * 0.2);
+      rec.group.rotation.z = swing;
+      rec.group.rotation.x = swing * 0.4;
+
+      // Medallion gently turns around its outward angle so the etched name catches the eye
+      rec.medallionMesh.rotation.y =
+        rec.baseAngle + Math.sin(elapsed * 0.65 + rec.swayPhase) * 0.42;
+      rec.haloRing.rotation.y = elapsed * (rec.found ? 0.9 : 0.45);
+      rec.haloRing.rotation.z = Math.sin(elapsed * 0.8 + rec.swayPhase) * 0.25;
+
+      const shimmer = 0.5 + 0.5 * Math.sin(elapsed * 2.8 + rec.swayPhase);
+      rec.haloMat.emissiveIntensity = (rec.found ? 1.65 : 0.9) + shimmer * 0.45;
+      rec.glowMat.opacity = (rec.found ? 0.72 : 0.42) + shimmer * 0.16;
+      const glowScale = (rec.found ? 0.78 : 0.6) + shimmer * 0.1;
+      rec.glowSprite.scale.set(glowScale, glowScale, 1);
+    }
+
     // Keep tmpVec referenced cleanly if needed later
     this.tmpVec.set(0, 0, 0);
   }
@@ -960,5 +1235,18 @@ export class OrnamentsAndLights {
     this.wishCapGeo.dispose();
     this.wishShellMat.dispose();
     this.clearWishOrnaments();
+
+    this.secretGlobeGeo.dispose();
+    this.secretGlobeMat.dispose();
+    this.secretMedallionGeo.dispose();
+    this.secretHaloGeo.dispose();
+    this.secretHitGeo.dispose();
+    this.secretHitMat.dispose();
+    for (const rec of this.secretRecords) {
+      rec.medallionTex.dispose();
+      (rec.medallionMesh.material as THREE.Material).dispose();
+      rec.haloMat.dispose();
+      rec.glowMat.dispose();
+    }
   }
 }

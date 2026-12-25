@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from '../hooks/useReducedMotion';
-import type { LightingMood } from './types';
+import type { LightingMood, SecretOrnamentId } from './types';
 import { HolidaySceneController } from './scene/HolidaySceneController';
 import { HolidayTypography } from './components/HolidayTypography';
 import { HolidayHud } from './components/HolidayHud';
+import { SecretGreetingCard } from './components/SecretGreetingCard';
 import './holidays.css';
 
 interface HolidayShowcaseProps {
@@ -30,6 +31,7 @@ export function HolidayShowcase({ headline, onExit }: HolidayShowcaseProps) {
     () => headline ?? detectDefaultHeadline(),
     [headline]
   );
+  const isChristmas = resolvedHeadline.toLowerCase().includes('christmas');
 
   const [mood, setMood] = useState<LightingMood>('midnight-aurora');
   const [phase, setPhase] = useState<'building' | 'finale' | 'interactive'>(
@@ -42,6 +44,8 @@ export function HolidayShowcase({ headline, onExit }: HolidayShowcaseProps) {
   const [blizzardActive, setBlizzardActive] = useState(false);
   const [wishCount, setWishCount] = useState(0);
   const [hoveringOrnament, setHoveringOrnament] = useState(false);
+  const [activeSecret, setActiveSecret] = useState<SecretOrnamentId | null>(null);
+  const [foundSecrets, setFoundSecrets] = useState<SecretOrnamentId[]>([]);
 
   // Ensure normal cursor is always visible on the 3D canvas (even if arriving from home page custom cursor)
   useEffect(() => {
@@ -63,6 +67,10 @@ export function HolidayShowcase({ headline, onExit }: HolidayShowcaseProps) {
       onWishCountChange: (count) => setWishCount(count),
       onBlizzardChange: (active) => setBlizzardActive(active),
       onOrnamentHoverChange: (hovering) => setHoveringOrnament(hovering),
+      onSecretOrnamentFound: (id) => {
+        setFoundSecrets((prev) => (prev.includes(id) ? prev : [...prev, id]));
+        setActiveSecret(id);
+      },
     });
 
     controllerRef.current = controller;
@@ -87,6 +95,7 @@ export function HolidayShowcase({ headline, onExit }: HolidayShowcaseProps) {
   }, []);
 
   const handleReplay = useCallback(() => {
+    setActiveSecret(null);
     setTitleVisible(false);
     setPhase('building');
     controllerRef.current?.replayIntro();
@@ -98,6 +107,10 @@ export function HolidayShowcase({ headline, onExit }: HolidayShowcaseProps) {
 
   const handleBlizzardPress = useCallback((active: boolean) => {
     controllerRef.current?.setBlizzardFromUI(active);
+  }, []);
+
+  const handleCloseSecret = useCallback(() => {
+    setActiveSecret(null);
   }, []);
 
   return (
@@ -139,6 +152,14 @@ export function HolidayShowcase({ headline, onExit }: HolidayShowcaseProps) {
         onToggleHideUi={handleToggleHideUi}
         onBlizzardPress={handleBlizzardPress}
         onExit={onExit}
+      />
+
+      {/* Special Greeting Card revealed when Ella's or Amelia's hidden ornament is clicked */}
+      <SecretGreetingCard
+        activeId={activeSecret}
+        foundIds={foundSecrets}
+        isChristmas={isChristmas}
+        onClose={handleCloseSecret}
       />
     </main>
   );
