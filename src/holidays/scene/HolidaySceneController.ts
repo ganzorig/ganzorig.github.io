@@ -778,6 +778,7 @@ export class HolidaySceneController {
   };
 
   private readonly handleKeyDown = (e: KeyboardEvent): void => {
+    this.chimeSynth.unlock();
     if (e.code === 'Space' && !e.repeat) {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'BUTTON' || target.tagName === 'INPUT')) return;
@@ -887,6 +888,7 @@ export class HolidaySceneController {
   };
 
   private readonly handlePointerDown = (e: PointerEvent): void => {
+    this.chimeSynth.unlock();
     if (e.button !== 0) return;
     this.updatePointerNdc(e.clientX, e.clientY);
     this.pointerDownPos = { x: e.clientX, y: e.clientY, time: performance.now() };

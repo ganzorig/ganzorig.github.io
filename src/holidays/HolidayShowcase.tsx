@@ -39,7 +39,7 @@ export function HolidayShowcase({ headline, onExit }: HolidayShowcaseProps) {
   );
   const [titleVisible, setTitleVisible] = useState<boolean>(reducedMotion);
   const [revealKey, setRevealKey] = useState(0);
-  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const [uiHidden, setUiHidden] = useState(false);
   const [blizzardActive, setBlizzardActive] = useState(false);
   const [wishCount, setWishCount] = useState(0);

@@ -24,11 +24,20 @@ export class HolidayChimeSynth {
   private windGain: GainNode | null = null;
   private windFilter: BiquadFilterNode | null = null;
   private windNode: AudioBufferSourceNode | null = null;
-  private enabled = false;
+  private enabled = true;
   private lastHoverTime = 0;
 
   public isEnabled(): boolean {
     return this.enabled;
+  }
+
+  /**
+   * Silently initializes/resumes AudioContext on the first user gesture
+   * so default-on chimes work smoothly under browser autoplay policies.
+   */
+  public unlock(): void {
+    if (!this.enabled) return;
+    this.ensureContext();
   }
 
   private ensureContext(): AudioContext | null {
@@ -45,7 +54,7 @@ export class HolidayChimeSynth {
       this.setupWindBed();
     }
     if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
+      void this.ctx.resume().catch(() => {});
     }
     return this.ctx;
   }
@@ -109,7 +118,7 @@ export class HolidayChimeSynth {
   ): void {
     if (!this.enabled) return;
     const ctx = this.ensureContext();
-    if (!ctx || !this.masterGain) return;
+    if (!ctx || !this.masterGain || ctx.state === 'suspended') return;
 
     const now = ctx.currentTime + delaySeconds;
 
