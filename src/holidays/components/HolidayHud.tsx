@@ -30,7 +30,7 @@ export function HolidayHud({
   onBlizzardPress,
   onExit,
 }: HolidayHudProps) {
-  // Pure fullscreen holiday card mode: keep only a discreet corner button to restore controls
+  // Pure fullscreen holiday card mode: single unobtrusive corner eye icon to restore UI
   if (uiHidden) {
     return (
       <div className="fixed top-4 right-4 sm:top-6 sm:right-6 z-30">
@@ -38,61 +38,93 @@ export function HolidayHud({
           id="holiday-show-ui-btn"
           type="button"
           onClick={onToggleHideUi}
+          title="Show controls"
           aria-label="Show holiday controls"
-          className="holiday-glass-pill rounded-full px-3.5 py-1.5 font-mono text-[11px] tracking-[0.04em] opacity-40 hover:opacity-100 focus-visible:opacity-100"
+          className="holiday-glass-pill flex h-9 w-9 items-center justify-center rounded-full opacity-35 hover:opacity-100 focus-visible:opacity-100"
         >
-          Show UI
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
         </button>
       </div>
     );
   }
 
   const controlsReady = phase !== 'building';
+  const backIcon = (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="text-[#e6c88a]"
+    >
+      <path d="M19 12H5" />
+      <path d="m12 19-7-7 7-7" />
+    </svg>
+  );
 
   return (
     <div className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between p-4 sm:p-6 md:p-8">
-      {/* Top Bar */}
+      {/* Top Bar: Minimal Icon Controls Only */}
       <header className="flex items-center justify-between gap-3 w-full">
-        {/* Top-Left: Return Home link */}
         {onExit ? (
           <button
             id="holiday-back-home-btn"
             type="button"
             onClick={onExit}
-            className="holiday-glass-pill pointer-events-auto inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono text-[11.5px] tracking-[0.03em]"
+            title="Back to ganzo"
+            aria-label="Back to ganzo"
+            className="holiday-glass-pill pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full"
           >
-            <span aria-hidden="true" className="text-[#e2c182]">
-              ←
-            </span>
-            <span>ganzo</span>
+            {backIcon}
           </button>
         ) : (
           <a
             id="holiday-back-home-link"
             href="/"
-            className="holiday-glass-pill pointer-events-auto inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono text-[11.5px] tracking-[0.03em] no-underline"
+            title="Back to ganzo"
+            aria-label="Back to ganzo"
+            className="holiday-glass-pill pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full no-underline"
           >
-            <span aria-hidden="true" className="text-[#e2c182]">
-              ←
-            </span>
-            <span>ganzo</span>
+            {backIcon}
           </a>
         )}
 
-        {/* Top-Right: Chimes Toggle, Replay, Clean Mode */}
-        <div className="pointer-events-auto flex items-center gap-2">
+        {/* Unified compact icon pill: Chimes · Replay · Clean Mode */}
+        <div className="holiday-glass-pill pointer-events-auto inline-flex items-center gap-0.5 rounded-full p-1">
           <button
             id="holiday-sound-toggle"
             type="button"
             onClick={onToggleSound}
+            title={soundEnabled ? 'Mute chimes' : 'Enable chimes'}
             aria-pressed={soundEnabled}
             aria-label={soundEnabled ? 'Mute holiday chimes' : 'Enable holiday chimes'}
-            data-active={soundEnabled}
-            className="holiday-glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] tracking-[0.03em]"
+            className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors duration-200 ${
+              soundEnabled
+                ? 'bg-white/14 text-[#f0d494]'
+                : 'text-[#f4efe6]/55 hover:bg-white/10 hover:text-[#f4efe6]'
+            }`}
           >
             <svg
-              width="13"
-              height="13"
+              width="14"
+              height="14"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -100,7 +132,6 @@ export function HolidayHud({
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"
-              className={soundEnabled ? 'text-[#e8cb8e]' : 'text-[#f4efe6]/55'}
             >
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
               {soundEnabled ? (
@@ -115,19 +146,19 @@ export function HolidayHud({
                 </>
               )}
             </svg>
-            <span className="hidden sm:inline">Chimes</span>
           </button>
 
           <button
             id="holiday-replay-btn"
             type="button"
             onClick={onReplay}
+            title="Replay animation"
             aria-label="Replay orbital build animation"
-            className="holiday-glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] tracking-[0.03em]"
+            className="flex h-7 w-7 items-center justify-center rounded-full text-[#f4efe6]/70 transition-colors duration-200 hover:bg-white/10 hover:text-[#f0d494]"
           >
             <svg
-              width="12"
-              height="12"
+              width="13"
+              height="13"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -135,70 +166,51 @@ export function HolidayHud({
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"
-              className="text-[#e8cb8e]"
             >
               <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
               <path d="M3 3v5h5" />
             </svg>
-            <span className="hidden sm:inline">Replay</span>
           </button>
 
           <button
             id="holiday-hide-ui-btn"
             type="button"
             onClick={onToggleHideUi}
+            title="Hide controls"
             aria-label="Hide interface for pure holiday card view"
-            className="holiday-glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] tracking-[0.03em]"
+            className="flex h-7 w-7 items-center justify-center rounded-full text-[#f4efe6]/70 transition-colors duration-200 hover:bg-white/10 hover:text-[#f4efe6]"
           >
-            <span>Hide UI</span>
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+              <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+              <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+              <line x1="2" y1="2" x2="22" y2="22" />
+            </svg>
           </button>
         </div>
       </header>
 
-      {/* Bottom Controls: Subtle Interactive Guide + Lighting Mood Switcher + Blizzard Button */}
+      {/* Bottom Bar: Single Ultra-Minimal Floating Capsule (3 Mood Dots · Blizzard Icon · Wish Count) */}
       <footer
-        className={`flex flex-col items-center gap-2.5 w-full transition-opacity duration-700 ${
+        className={`flex justify-center w-full transition-opacity duration-700 ${
           controlsReady ? 'opacity-100' : 'opacity-0'
         }`}
       >
-        {/* Contextual Interactive Whisper */}
-        <div
-          className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-full bg-[#050912]/50 backdrop-blur-md border border-white/8 px-3.5 py-1 font-mono text-[10.5px] sm:text-[11px] tracking-[0.04em] text-[#f4efe6]/78 text-center"
-          aria-live="polite"
-        >
-          {blizzardActive ? (
-            <span className="text-[#d9f4ff]">✦ Snow globe gust swirling</span>
-          ) : (
-            <>
-              <span>Drag to orbit</span>
-              <span aria-hidden="true" className="opacity-35">
-                ·
-              </span>
-              <span>Click branches to hang a wish</span>
-              <span aria-hidden="true" className="hidden sm:inline opacity-35">
-                ·
-              </span>
-              <span className="hidden sm:inline">Hold Space or sky for blizzard</span>
-              {wishCount > 0 && (
-                <>
-                  <span aria-hidden="true" className="opacity-35">
-                    ·
-                  </span>
-                  <span className="text-[#ebd094]">
-                    {wishCount} {wishCount === 1 ? 'wish' : 'wishes'} hung
-                  </span>
-                </>
-              )}
-            </>
-          )}
-        </div>
-
-        {/* Lighting Mood Switcher Pill + Hold-for-Gust button */}
-        <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2">
+        <div className="holiday-glass-pill pointer-events-auto inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5">
           <div
             role="group"
             aria-label="Lighting mood palette"
-            className="holiday-glass-pill inline-flex items-center gap-1 rounded-full p-1"
+            className="inline-flex items-center gap-1"
           >
             {MOOD_ORDER.map((id) => {
               const p = MOOD_PALETTES[id];
@@ -209,26 +221,30 @@ export function HolidayHud({
                   id={`holiday-mood-${id}`}
                   type="button"
                   onClick={() => onSelectMood(id)}
+                  title={p.label}
+                  aria-label={p.label}
                   aria-pressed={isActive}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] tracking-[0.02em] transition-all duration-300 ${
-                    isActive
-                      ? 'bg-white/15 text-[#fffaf0] shadow-[inset_0_0_0_1px_rgba(235,205,145,0.42)]'
-                      : 'text-[#f4efe6]/62 hover:text-[#f4efe6]'
-                  }`}
+                  className="flex h-7 w-7 items-center justify-center rounded-full transition-transform duration-300 hover:scale-110 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#e6c88a]"
                 >
                   <span
                     aria-hidden="true"
-                    className="inline-block h-2 w-2 rounded-full"
+                    className={`inline-block rounded-full transition-all duration-300 ${
+                      isActive ? 'h-3.5 w-3.5 ring-2 ring-white/80 ring-offset-2 ring-offset-[#080d16]' : 'h-2.5 w-2.5 opacity-65 hover:opacity-100'
+                    }`}
                     style={{
                       backgroundColor: p.swatch,
-                      boxShadow: isActive ? `0 0 8px ${p.swatch}` : 'none',
+                      boxShadow: isActive ? `0 0 12px ${p.swatch}` : 'none',
                     }}
                   />
-                  <span>{p.label}</span>
                 </button>
               );
             })}
           </div>
+
+          <span
+            aria-hidden="true"
+            className="mx-0.5 inline-block h-3.5 w-px bg-white/15"
+          />
 
           <button
             id="holiday-blizzard-btn"
@@ -243,15 +259,35 @@ export function HolidayHud({
             }}
             onPointerLeave={() => onBlizzardPress(false)}
             onPointerCancel={() => onBlizzardPress(false)}
-            data-active={blizzardActive}
+            title="Hold for snow globe swirl (or hold Space)"
             aria-label="Hold to trigger snow globe blizzard swirl"
-            className="holiday-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-[11px] tracking-[0.03em]"
+            className={`flex h-7 w-7 items-center justify-center rounded-full transition-all duration-200 ${
+              blizzardActive
+                ? 'bg-[#8fd4ff]/25 text-[#d9f4ff] scale-110'
+                : 'text-[#b8e8ff]/75 hover:bg-white/10 hover:text-[#e2f6ff]'
+            }`}
           >
-            <span aria-hidden="true" className="text-[#b8e8ff]">
+            <span aria-hidden="true" className="text-[13px] leading-none">
               ❄
             </span>
-            <span>Swirl</span>
           </button>
+
+          {wishCount > 0 && (
+            <>
+              <span
+                aria-hidden="true"
+                className="mx-0.5 inline-block h-3.5 w-px bg-white/15"
+              />
+              <span
+                aria-live="polite"
+                title={`${wishCount} ${wishCount === 1 ? 'wish' : 'wishes'} hung`}
+                className="inline-flex items-center gap-1 pr-1.5 font-mono text-[11px] tabular-nums text-[#ebd094]"
+              >
+                <span aria-hidden="true">✦</span>
+                <span>{wishCount}</span>
+              </span>
+            </>
+          )}
         </div>
       </footer>
     </div>
