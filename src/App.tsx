@@ -75,10 +75,10 @@ export function App() {
     } else if (route === 'metrics') {
       document.title = 'Metrics — ganzo';
     } else if (route === 'christmas') {
-      document.title = 'Merry Christmas — ganzo';
+      document.title = 'Merry Christmas';
       trackPageVisit('/christmas');
     } else if (route === 'holidays') {
-      document.title = 'Happy Holidays — ganzo';
+      document.title = 'Happy Holidays';
       trackPageVisit('/holidays');
     } else {
       document.title = 'ganzo — Ganzorig Bayarsaikhan';
