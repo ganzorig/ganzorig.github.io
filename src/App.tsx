@@ -45,7 +45,6 @@ export function App() {
   const [introReady, setIntroReady] = useState(() => getRouteFromLocation() !== 'home');
   const [hintDismissed, setHintDismissed] = useState(false);
   const [zeroGravity, setZeroGravity] = useState(false);
-  const [giftPortalHover, setGiftPortalHover] = useState(false);
   const [chaosIndex, setChaosIndex] = useState(0);
   const lastBgTapRef = useRef(0);
 
@@ -214,24 +213,19 @@ export function App() {
         <>
           {/* Asymmetric Editorial Spatial Stage */}
           <main className="relative z-20 w-full h-full pointer-events-none">
-            {/* Left Architectural Axis: Slender Brush-Calligraphy Traditional Mongolian Script (ᠭᠠᠩᠵᠣᠷᠢᠭ) + Hidden Holiday Portal */}
+            {/* Left Architectural Axis: Mongolian Script + Christmas Tree Portal + Gift Unwrap Portal */}
             <div className="fixed left-7 sm:left-12 md:left-16 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center">
               <MongolianScript ready={introReady} reducedMotion={reducedMotion} />
               <HiddenHolidayPortal ready={introReady} onOpenHolidays={openHolidays} />
+              <HiddenGiftPortal ready={introReady} onOpenGame={openGiftGame} />
             </div>
 
-            {/* Lower-Right Editorial Anchor: Lowercase "ganzo" Wordmark + Nearby Hidden Gift Portal */}
+            {/* Lower-Right Editorial Anchor: Lowercase "ganzo" Wordmark */}
             <div className="fixed bottom-14 sm:bottom-16 md:bottom-20 right-7 sm:right-12 md:right-16 z-20">
-              <HiddenGiftPortal
-                ready={introReady}
-                onOpenGame={openGiftGame}
-                onHoverChange={setGiftPortalHover}
-              />
               <HeroWordmark
                 ready={introReady}
                 reducedMotion={reducedMotion}
                 zeroGravity={zeroGravity}
-                suppressHover={giftPortalHover}
                 onToggleZeroGravity={handleToggleZeroGravity}
                 onLetterCollision={handleLetterCollision}
               />
@@ -248,7 +242,6 @@ export function App() {
             ready={introReady}
             onToggleTheme={toggleTheme}
             onToggleSolstice={handleToggleSolstice}
-            onTriggerZeroGravity={handleToggleZeroGravity}
             onRestoreGravity={handleRestoreGravity}
           />
 

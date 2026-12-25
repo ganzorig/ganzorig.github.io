@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 interface HiddenGiftPortalProps {
   ready: boolean;
@@ -10,10 +10,10 @@ const MAX_DODGES = 2;
 const DODGE_WHISPERS = ['almost...', 'too slow!', 'unwrap?'] as const;
 
 /**
- * Creative hidden portal tucked close to the "ganzo" wordmark:
- * - Randomly placed just above or to the left of "ganzo" (never overlapping).
- * - Playfully dodges the desktop cursor twice before settling so you can unwrap it!
- * - Suppresses "ganzo" hover physics while interacting with the gift button.
+ * Creative hidden gift portal stacked quietly below the Christmas tree portal
+ * on the left architectural axis.
+ * - Stays subtle at rest (opacity-30) and playfully dodges the desktop cursor
+ *   twice before settling so you can unwrap it!
  */
 export function HiddenGiftPortal({
   ready,
@@ -25,30 +25,6 @@ export function HiddenGiftPortal({
   const [showWhisper, setShowWhisper] = useState(false);
   const lastDodgeAtRef = useRef(0);
 
-  const placement = useMemo(() => {
-    const placeAbove = Math.random() < 0.65;
-    if (placeAbove) {
-      const rightPct = 10 + Math.random() * 76;
-      const offsetPx = 12 + Math.random() * 20;
-      return {
-        placeAbove: true,
-        style: {
-          bottom: `calc(100% + ${offsetPx.toFixed(0)}px)`,
-          right: `${rightPct.toFixed(1)}%`,
-        } as React.CSSProperties,
-      };
-    }
-    const bottomPct = 24 + Math.random() * 58;
-    const offsetPx = 14 + Math.random() * 24;
-    return {
-      placeAbove: false,
-      style: {
-        right: `calc(100% + ${offsetPx.toFixed(0)}px)`,
-        bottom: `${bottomPct.toFixed(1)}%`,
-      } as React.CSSProperties,
-    };
-  }, []);
-
   const handlePointerEnter = (e: React.PointerEvent<HTMLButtonElement>) => {
     onHoverChange?.(true);
     setShowWhisper(true);
@@ -59,20 +35,16 @@ export function HiddenGiftPortal({
     if (dodgeCount < MAX_DODGES && now - lastDodgeAtRef.current > 240) {
       lastDodgeAtRef.current = now;
       const rect = e.currentTarget.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      const awayX = cx - e.clientX >= 0 ? 1 : -1;
       const awayY = cy - e.clientY >= 0 ? 1 : -1;
 
-      const stepX = awayX * (42 + Math.random() * 26);
-      // Keep dodging upward/leftward so it never slides down onto "ganzo"
-      const stepY = placement.placeAbove
-        ? -(22 + Math.random() * 22)
-        : awayY * (26 + Math.random() * 22);
+      // Dodge gently rightward/downward so it stays inside the viewport and never overlaps the tree portal above
+      const stepX = 36 + Math.random() * 28;
+      const stepY = Math.max(8, awayY * (18 + Math.random() * 18));
 
       setDodgeOffset((prev) => ({
-        x: Math.max(-110, Math.min(80, prev.x + stepX)),
-        y: Math.max(-85, Math.min(20, prev.y + stepY)),
+        x: Math.max(0, Math.min(120, prev.x + stepX)),
+        y: Math.max(0, Math.min(64, prev.y + stepY)),
       }));
       setDodgeCount((c) => c + 1);
     }
@@ -88,10 +60,9 @@ export function HiddenGiftPortal({
   return (
     <div
       data-gift-portal="true"
-      className={`absolute z-30 pointer-events-auto transition-opacity duration-1000 ${
+      className={`relative z-30 flex justify-center pointer-events-auto transition-opacity duration-1000 ${
         ready ? 'opacity-100' : 'opacity-0'
       }`}
-      style={placement.style}
     >
       <div
         className="transition-transform duration-300 ease-out"
@@ -100,6 +71,7 @@ export function HiddenGiftPortal({
         }}
       >
         <button
+          id="hidden-gift-portal-btn"
           type="button"
           onClick={onOpenGame}
           onPointerEnter={handlePointerEnter}
@@ -112,10 +84,10 @@ export function HiddenGiftPortal({
         >
           {/* Playful whisper tooltip */}
           <span
-            className={`pointer-events-none absolute -top-7 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-mono tracking-[0.06em] transition-all duration-300 ${
+            className={`pointer-events-none absolute left-full ml-2 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-mono tracking-[0.06em] transition-all duration-300 ${
               showWhisper
-                ? 'opacity-100 translate-y-0'
-                : 'opacity-0 translate-y-1 group-focus-visible:opacity-100'
+                ? 'opacity-100 translate-x-0'
+                : 'opacity-0 -translate-x-1 group-focus-visible:opacity-100 group-focus-visible:translate-x-0'
             }`}
             style={{
               backgroundColor: 'var(--hud-bg)',
@@ -129,7 +101,7 @@ export function HiddenGiftPortal({
 
           {/* Tiny minimalist architectural gift box emblem */}
           <span
-            className="flex items-center justify-center w-6 h-6 rounded-full opacity-35 transition-all duration-500 group-hover:opacity-100 group-hover:scale-125 group-hover:-rotate-6 group-focus-visible:opacity-100"
+            className="flex items-center justify-center w-6 h-6 rounded-full opacity-30 transition-all duration-500 group-hover:opacity-100 group-hover:scale-125 group-hover:-rotate-6 group-focus-visible:opacity-100"
             style={{
               backgroundColor: 'var(--bg)',
               boxShadow: '0 0 0 1px var(--border)',

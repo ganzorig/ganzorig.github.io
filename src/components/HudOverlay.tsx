@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react';
 import type { ThemeMode } from '../hooks/useThemeTransition';
 
 interface HudOverlayProps {
@@ -10,17 +9,7 @@ interface HudOverlayProps {
   ready: boolean;
   onToggleTheme: (origin?: { x: number; y: number }) => void;
   onToggleSolstice: () => void;
-  onTriggerZeroGravity: () => void;
   onRestoreGravity: () => void;
-}
-
-function formatLocalTime(date: Date): string {
-  return date.toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  });
 }
 
 export function HudOverlay({
@@ -32,40 +21,14 @@ export function HudOverlay({
   ready,
   onToggleTheme,
   onToggleSolstice,
-  onTriggerZeroGravity,
   onRestoreGravity,
 }: HudOverlayProps) {
-  const [timeStr, setTimeStr] = useState(() => formatLocalTime(new Date()));
-  const secretTapRef = useRef<{ count: number; last: number }>({ count: 0, last: 0 });
-
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setTimeStr(formatLocalTime(new Date()));
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, []);
-
   const handleThemeClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     onToggleTheme({
       x: rect.left + rect.width / 2,
       y: rect.top + rect.height / 2,
     });
-  };
-
-  // Hidden 5-click trigger on the ambient Solstice pill
-  const handleAmbientClick = () => {
-    const now = performance.now();
-    if (now - secretTapRef.current.last > 1400) {
-      secretTapRef.current.count = 1;
-    } else {
-      secretTapRef.current.count += 1;
-    }
-    secretTapRef.current.last = now;
-    if (secretTapRef.current.count >= 5) {
-      secretTapRef.current.count = 0;
-      onTriggerZeroGravity();
-    }
   };
 
   return (
@@ -75,35 +38,7 @@ export function HudOverlay({
       }`}
     >
       {/* Top Corner HUD */}
-      <header className="flex items-start justify-between gap-4 w-full">
-        {/* Top-Left: Ambient Solstice Status + Minimal Local Time */}
-        <button
-          type="button"
-          onClick={handleAmbientClick}
-          className="hud-pill pointer-events-auto inline-flex items-center gap-2.5 rounded-full px-3.5 py-1.5"
-          data-interactive="true"
-          data-cursor="magnetic"
-          aria-label="Solstice ambient status"
-        >
-          <span
-            className="inline-block w-1.5 h-1.5 rounded-full animate-pulse"
-            style={{
-              backgroundColor: 'var(--accent)',
-              boxShadow: '0 0 10px var(--accent)',
-            }}
-          />
-          <span style={{ color: 'var(--ink)' }}>
-            {zeroGravity ? '0.00 g' : 'Solstice'}
-          </span>
-          <span
-            className="inline-block w-px h-3"
-            style={{ backgroundColor: 'var(--border)' }}
-          />
-          <span className="tabular-nums" style={{ color: 'var(--ink-muted)' }}>
-            {timeStr}
-          </span>
-        </button>
-
+      <header className="flex items-start justify-end gap-4 w-full">
         {/* Top-Right: Solstice Ambience Toggle + Theme Switcher */}
         <div className="flex items-center gap-2 sm:gap-2.5 pointer-events-auto">
           <button
@@ -195,19 +130,18 @@ export function HudOverlay({
           </div>
         )}
 
-        {/* Bottom-Right: Single Discreet GitHub Link */}
+        {/* Bottom-Right: Quiet, understated GitHub link */}
         <a
           href="https://github.com/ganzorig"
           target="_blank"
           rel="noopener noreferrer"
           data-interactive="true"
           data-cursor="magnetic"
-          className="hud-pill pointer-events-auto inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 no-underline"
+          className="pointer-events-auto inline-flex items-center gap-1 px-1.5 py-1 text-[10.5px] tracking-[0.04em] no-underline opacity-25 transition-opacity duration-500 hover:opacity-75 focus-visible:opacity-80 focus-visible:outline-none"
+          style={{ color: 'var(--ink-muted)' }}
         >
           <span>GitHub</span>
-          <span aria-hidden="true" style={{ color: 'var(--accent)' }}>
-            ↗
-          </span>
+          <span aria-hidden="true">↗</span>
         </a>
       </footer>
     </div>
