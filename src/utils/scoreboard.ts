@@ -166,6 +166,7 @@ export async function fetchScores(): Promise<LoadScoresResult> {
   }
 
   try {
+    // Primary: direct REST GET (requires GRANT SELECT + RLS select policy)
     const res = await fetchWithTimeout(
       `${SUPABASE_URL}/rest/v1/gift_game_scores?select=name_key,display_name,score,updated_at&order=score.desc,updated_at.asc&limit=${MAX_HIGH_SCORES}`,
       {
@@ -174,28 +175,44 @@ export async function fetchScores(): Promise<LoadScoresResult> {
       }
     );
 
-    if (!res.ok) {
-      return { scores: loadLocalScores(), mode: 'local' };
+    if (res.ok) {
+      const rows = (await res.json()) as Array<{
+        name_key: string;
+        display_name: string;
+        score: number;
+        updated_at: string;
+      }>;
+
+      const remoteScores = normalizeAndDedupe(
+        rows.map((r) => ({
+          id: r.name_key,
+          name: r.display_name,
+          score: Number(r.score),
+          createdAt: r.updated_at,
+        }))
+      );
+
+      writeLocalScores(remoteScores);
+      return { scores: remoteScores, mode: 'global' };
     }
 
-    const rows = (await res.json()) as Array<{
-      name_key: string;
-      display_name: string;
-      score: number;
-      updated_at: string;
-    }>;
+    // Fallback: security-definer RPC if direct table SELECT is restricted
+    const rpcRes = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/rpc/get_gift_scores`, {
+      method: 'POST',
+      headers: getSupabaseHeaders(true),
+      body: '{}',
+    });
 
-    const remoteScores = normalizeAndDedupe(
-      rows.map((r) => ({
-        id: r.name_key,
-        name: r.display_name,
-        score: Number(r.score),
-        createdAt: r.updated_at,
-      }))
-    );
+    if (rpcRes.ok) {
+      const rpcRows = (await rpcRes.json()) as ScoreEntry[];
+      if (Array.isArray(rpcRows)) {
+        const remoteScores = normalizeAndDedupe(rpcRows);
+        writeLocalScores(remoteScores);
+        return { scores: remoteScores, mode: 'global' };
+      }
+    }
 
-    writeLocalScores(remoteScores);
-    return { scores: remoteScores, mode: 'global' };
+    return { scores: loadLocalScores(), mode: 'local' };
   } catch {
     return { scores: loadLocalScores(), mode: 'local' };
   }

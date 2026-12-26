@@ -12,6 +12,10 @@ create table if not exists public.gift_game_scores (
 
 alter table public.gift_game_scores enable row level security;
 
+-- Table-level read grant (required alongside RLS for PostgREST GET requests)
+grant usage on schema public to anon, authenticated;
+grant select on table public.gift_game_scores to anon, authenticated;
+
 -- Public read-only access for Top 10 leaderboard
 drop policy if exists "Allow public read of gift scores" on public.gift_game_scores;
 create policy "Allow public read of gift scores"
@@ -19,6 +23,35 @@ create policy "Allow public read of gift scores"
   for select
   to anon, authenticated
   using (true);
+
+-- Optional RPC reader (security definer, works even if direct table SELECT is restricted)
+create or replace function public.get_gift_scores()
+returns jsonb
+language sql
+security definer
+set search_path = public
+as $$
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'id', t.name_key,
+        'name', t.display_name,
+        'score', t.score,
+        'createdAt', t.updated_at
+      )
+      order by t.score desc, t.updated_at asc
+    ),
+    '[]'::jsonb
+  )
+  from (
+    select name_key, display_name, score, updated_at
+    from public.gift_game_scores
+    order by score desc, updated_at asc
+    limit 10
+  ) t;
+$$;
+
+grant execute on function public.get_gift_scores() to anon, authenticated;
 
 -- Secure RPC to submit a score (keeps higher score for same name + trims to Top 10)
 create or replace function public.submit_gift_score(p_name text, p_score integer)
