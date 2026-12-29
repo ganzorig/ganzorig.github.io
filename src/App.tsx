@@ -24,17 +24,17 @@ const CHAOS_WHISPERS = [
   'double-click anywhere to pretend this never happened.',
 ] as const;
 
-type PageRoute = 'home' | 'gift-game' | 'metrics' | 'holidays' | 'christmas';
+type PageRoute = 'home' | 'gift-game' | 'metrics' | 'holidays' | 'new-year';
 
 function getRouteFromLocation(): PageRoute {
   if (typeof window === 'undefined') return 'home';
   const path = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
-  if (path === 'christmas') return 'christmas';
+  if (path === 'new-year' || path === 'happy-new-year' || path === 'newyear') return 'new-year';
   if (path === 'holidays') return 'holidays';
   const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
   if (hash === 'gift-game') return 'gift-game';
   if (hash === 'metrics' || hash === 'stats') return 'metrics';
-  if (hash === 'christmas') return 'christmas';
+  if (hash === 'new-year' || hash === 'happy-new-year' || hash === 'newyear') return 'new-year';
   if (hash === 'holidays') return 'holidays';
   return 'home';
 }
@@ -50,7 +50,7 @@ export function App() {
   const [chaosIndex, setChaosIndex] = useState(0);
   const lastBgTapRef = useRef(0);
 
-  // Sync hash & popstate routing for GitHub Pages compatibility (#gift-game, #holidays, #christmas)
+  // Sync hash & popstate routing for GitHub Pages compatibility (#gift-game, #holidays, #new-year)
   useEffect(() => {
     const onRouteChange = () => {
       const next = getRouteFromLocation();
@@ -74,9 +74,9 @@ export function App() {
       trackPageVisit('/#gift-game');
     } else if (route === 'metrics') {
       document.title = 'Metrics — ganzo';
-    } else if (route === 'christmas') {
-      document.title = 'Merry Christmas';
-      trackPageVisit('/christmas');
+    } else if (route === 'new-year') {
+      document.title = 'Happy New Year';
+      trackPageVisit('/new-year');
     } else if (route === 'holidays') {
       document.title = 'Happy Holidays';
       trackPageVisit('/holidays');
@@ -104,6 +104,12 @@ export function App() {
     setRoute('holidays');
   }, []);
 
+  const openNewYear = useCallback(() => {
+    setZeroGravity(false);
+    window.location.hash = 'new-year';
+    setRoute('new-year');
+  }, []);
+
   const exitSubpage = useCallback(() => {
     if (window.location.pathname !== '/') {
       window.history.pushState({}, '', '/');
@@ -113,7 +119,7 @@ export function App() {
     setIntroReady(true);
   }, []);
 
-  // Secret keyboard shortcuts on Home Page: "gift" -> Gift Game, "stats" -> Metrics, "xmas"/"tree" -> Holidays
+  // Secret keyboard shortcuts on Home Page: "gift" -> Gift Game, "stats" -> Metrics, "tree"/"holidays" -> Holidays, "newyear" -> Happy New Year
   useEffect(() => {
     if (route !== 'home') return;
     let buffer = '';
@@ -126,14 +132,17 @@ export function App() {
       } else if (buffer.endsWith('stats')) {
         buffer = '';
         openMetrics();
-      } else if (buffer.endsWith('xmas') || buffer.endsWith('tree') || buffer.endsWith('holidays')) {
+      } else if (buffer.endsWith('newyear') || buffer.endsWith('2027')) {
+        buffer = '';
+        openNewYear();
+      } else if (buffer.endsWith('tree') || buffer.endsWith('holidays')) {
         buffer = '';
         openHolidays();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [route, openGiftGame, openMetrics, openHolidays]);
+  }, [route, openGiftGame, openMetrics, openHolidays, openNewYear]);
 
   const handleIntroComplete = useCallback(() => {
     setIntroReady(true);
@@ -163,7 +172,7 @@ export function App() {
     setChaosIndex((prev) => (prev + 1) % CHAOS_WHISPERS.length);
   }, []);
 
-  if (route === 'holidays' || route === 'christmas') {
+  if (route === 'holidays' || route === 'new-year') {
     return (
       <Suspense
         fallback={
@@ -173,7 +182,7 @@ export function App() {
         }
       >
         <HolidayShowcase
-          headline={route === 'christmas' ? 'Merry Christmas' : 'Happy Holidays'}
+          headline={route === 'new-year' ? 'Happy New Year' : 'Happy Holidays'}
           onExit={exitSubpage}
         />
       </Suspense>

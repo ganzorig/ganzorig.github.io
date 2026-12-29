@@ -4,7 +4,7 @@ import type { SecretOrnamentId } from '../types';
 interface SecretGreetingCardProps {
   activeId: SecretOrnamentId | null;
   foundIds: SecretOrnamentId[];
-  isChristmas: boolean;
+  isNewYear: boolean;
   onClose: () => void;
 }
 
@@ -15,7 +15,7 @@ const GREETINGS: Record<
     accent: string;
     symbol: string;
     holidayNote: string;
-    christmasNote: string;
+    newYearNote: string;
   }
 > = {
   ella: {
@@ -24,8 +24,8 @@ const GREETINGS: Record<
     symbol: '✦',
     holidayNote:
       'You found my hidden ornament! Wishing you sparkling snow, warm cocoa, and the coziest holiday magic.',
-    christmasNote:
-      'You found my hidden ornament! Merry Christmas — wishing you sparkling lights, laughter, and the brightest holiday ever.',
+    newYearNote:
+      'You found my hidden ornament! Happy New Year — wishing you sparkling skies, big smiles, and a magical year ahead.',
   },
   amelia: {
     name: 'Amelia',
@@ -33,15 +33,15 @@ const GREETINGS: Record<
     symbol: '❄',
     holidayNote:
       'You spotted my secret ornament! Sending you big warm hugs, starry winter nights, and sweet holiday wishes.',
-    christmasNote:
-      'You spotted my secret ornament! Merry Christmas — sending you big warm hugs, twinkling stars, and endless holiday joy.',
+    newYearNote:
+      'You spotted my secret ornament! Happy New Year — sending you big warm hugs, bright new adventures, and endless joy.',
   },
 };
 
 export function SecretGreetingCard({
   activeId,
   foundIds,
-  isChristmas,
+  isNewYear,
   onClose,
 }: SecretGreetingCardProps) {
   useEffect(() => {
@@ -56,7 +56,7 @@ export function SecretGreetingCard({
   if (!activeId) return null;
 
   const entry = GREETINGS[activeId];
-  const message = isChristmas ? entry.christmasNote : entry.holidayNote;
+  const message = isNewYear ? entry.newYearNote : entry.holidayNote;
   const bothFound = foundIds.length >= 2;
 
   return (

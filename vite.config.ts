@@ -11,7 +11,7 @@ export default defineConfig({
       input: {
         main: 'index.html',
         holidays: 'holidays/index.html',
-        christmas: 'christmas/index.html',
+        newYear: 'new-year/index.html',
       },
       output: {
         manualChunks: {

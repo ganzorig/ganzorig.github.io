@@ -79,6 +79,7 @@ export class HolidaySceneController {
   private readonly callbacks: HolidaySceneCallbacks;
   private readonly tier: PerformanceTier;
   private readonly reducedMotion: boolean;
+  private readonly isNewYear: boolean;
 
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene: THREE.Scene;
@@ -180,16 +181,20 @@ export class HolidaySceneController {
   private lastHoverRaycast = 0;
   private lastHoveredKey = '';
   private lastStardustEmit = 0;
+  private nextFireworkTime = 0;
+  private fireworkIndex = 0;
   private disposed = false;
 
   constructor(
     container: HTMLElement,
     reducedMotion: boolean,
-    callbacks: HolidaySceneCallbacks
+    callbacks: HolidaySceneCallbacks,
+    isNewYear = false
   ) {
     this.container = container;
     this.callbacks = callbacks;
     this.reducedMotion = reducedMotion;
+    this.isNewYear = isNewYear;
 
     // Ensure the ~9-second intro sequence honors real wall-clock pacing across varying GPU speeds
     gsap.ticker.lagSmoothing(0);
@@ -678,7 +683,36 @@ export class HolidaySceneController {
       6.5
     );
 
-    // 4. Glide gracefully back into balanced hero framing & trigger "Happy Holidays" typography
+    // Optional New Year sky fireworks bursts flanking the illuminated crown
+    if (this.isNewYear) {
+      const finaleBursts: Array<{
+        delay: number;
+        pos: [number, number, number];
+        colorA: string;
+        colorB: string;
+      }> = [
+        { delay: 6.95, pos: [-3.4, 7.2, -3.6], colorA: '#ffe7a8', colorB: '#f4b6c2' },
+        { delay: 7.45, pos: [3.6, 7.6, -4.1], colorA: '#9ee6f5', colorB: '#fff6d6' },
+        { delay: 8.0, pos: [-1.1, 8.2, -4.8], colorA: '#ffd57a', colorB: '#7ee6c4' },
+      ];
+      finaleBursts.forEach((b) => {
+        tl.call(
+          () => {
+            this.snow.emitSparkleBurst(
+              new THREE.Vector3(b.pos[0], b.pos[1], b.pos[2]),
+              60,
+              new THREE.Color(b.colorA),
+              new THREE.Color(b.colorB),
+              2.55
+            );
+          },
+          [],
+          b.delay
+        );
+      });
+    }
+
+    // 4. Glide gracefully back into balanced hero framing & trigger finale typography
     tl.to(
       this.animState,
       {
@@ -705,6 +739,7 @@ export class HolidaySceneController {
         this.controls.target.set(0, this.heroFraming.targetY, 0);
         this.controls.enabled = true;
         this.lastUserInteraction = performance.now() - 2500; // gently resume slow idle orbit soon
+        this.nextFireworkTime = this.elapsed + 5.2;
         this.controls.update();
         this.callbacks.onPhaseChange?.('interactive');
       },
@@ -1002,6 +1037,33 @@ export class HolidaySceneController {
           this.controls.autoRotate = true;
         }
       }
+
+      // Periodic subtle New Year sky firework bursts behind/above the tree
+      if (this.isNewYear && !this.reducedMotion && this.elapsed >= this.nextFireworkTime) {
+        this.nextFireworkTime = this.elapsed + 6.4 + Math.random() * 2.4;
+        const side = this.fireworkIndex % 2 === 0 ? -1 : 1;
+        const palettes: Array<[string, string]> = [
+          ['#ffe5a3', '#fff6dc'],
+          ['#9ee6f5', '#e8d8ff'],
+          ['#f4b6c2', '#ffd884'],
+        ];
+        const [cA, cB] = palettes[this.fireworkIndex % palettes.length];
+        this.fireworkIndex += 1;
+
+        const burstPos = new THREE.Vector3(
+          side * (2.6 + Math.random() * 2.4),
+          6.2 + Math.random() * 2.2,
+          -(3.2 + Math.random() * 2.4)
+        );
+        this.snow.emitSparkleBurst(
+          burstPos,
+          56,
+          new THREE.Color(cA),
+          new THREE.Color(cB),
+          2.35
+        );
+      }
+
       this.controls.update();
     }
 

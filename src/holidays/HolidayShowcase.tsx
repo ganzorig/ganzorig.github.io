@@ -16,8 +16,15 @@ function detectDefaultHeadline(): string {
   if (typeof window === 'undefined') return 'Happy Holidays';
   const path = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
   const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-  if (path === 'christmas' || hash === 'christmas') {
-    return 'Merry Christmas';
+  if (
+    path === 'new-year' ||
+    path === 'happy-new-year' ||
+    path === 'newyear' ||
+    hash === 'new-year' ||
+    hash === 'happy-new-year' ||
+    hash === 'newyear'
+  ) {
+    return 'Happy New Year';
   }
   return 'Happy Holidays';
 }
@@ -31,7 +38,7 @@ export function HolidayShowcase({ headline, onExit }: HolidayShowcaseProps) {
     () => headline ?? detectDefaultHeadline(),
     [headline]
   );
-  const isChristmas = resolvedHeadline.toLowerCase().includes('christmas');
+  const isNewYear = resolvedHeadline.toLowerCase().includes('new year');
 
   const [mood, setMood] = useState<LightingMood>('midnight-aurora');
   const [phase, setPhase] = useState<'building' | 'finale' | 'interactive'>(
@@ -58,20 +65,25 @@ export function HolidayShowcase({ headline, onExit }: HolidayShowcaseProps) {
     const container = mountRef.current;
     if (!container) return;
 
-    const controller = new HolidaySceneController(container, reducedMotion, {
-      onPhaseChange: (nextPhase) => setPhase(nextPhase),
-      onFinaleReveal: () => {
-        setTitleVisible(true);
-        setRevealKey((k) => k + 1);
+    const controller = new HolidaySceneController(
+      container,
+      reducedMotion,
+      {
+        onPhaseChange: (nextPhase) => setPhase(nextPhase),
+        onFinaleReveal: () => {
+          setTitleVisible(true);
+          setRevealKey((k) => k + 1);
+        },
+        onWishCountChange: (count) => setWishCount(count),
+        onBlizzardChange: (active) => setBlizzardActive(active),
+        onOrnamentHoverChange: (hovering) => setHoveringOrnament(hovering),
+        onSecretOrnamentFound: (id) => {
+          setFoundSecrets((prev) => (prev.includes(id) ? prev : [...prev, id]));
+          setActiveSecret(id);
+        },
       },
-      onWishCountChange: (count) => setWishCount(count),
-      onBlizzardChange: (active) => setBlizzardActive(active),
-      onOrnamentHoverChange: (hovering) => setHoveringOrnament(hovering),
-      onSecretOrnamentFound: (id) => {
-        setFoundSecrets((prev) => (prev.includes(id) ? prev : [...prev, id]));
-        setActiveSecret(id);
-      },
-    });
+      isNewYear
+    );
 
     controllerRef.current = controller;
 
@@ -79,7 +91,7 @@ export function HolidayShowcase({ headline, onExit }: HolidayShowcaseProps) {
       controller.dispose();
       controllerRef.current = null;
     };
-  }, [reducedMotion]);
+  }, [reducedMotion, isNewYear]);
 
   const handleSelectMood = useCallback((nextMood: LightingMood) => {
     setMood(nextMood);
@@ -125,11 +137,15 @@ export function HolidayShowcase({ headline, onExit }: HolidayShowcaseProps) {
         ref={mountRef}
         id="holiday-webgl-canvas"
         className="absolute inset-0 w-full h-full"
-        aria-label="Interactive 3D Christmas Tree winter showcase"
+        aria-label={
+          isNewYear
+            ? 'Interactive 3D Happy New Year winter showcase'
+            : 'Interactive 3D winter holiday showcase'
+        }
         role="img"
       />
 
-      {/* Editorial Finale Reveal ("Happy Holidays" on /holidays, "Merry Christmas" on /christmas) */}
+      {/* Editorial Finale Reveal ("Happy Holidays" on /holidays, "Happy New Year" on /new-year) */}
       <HolidayTypography
         headline={resolvedHeadline}
         visible={titleVisible}
@@ -158,7 +174,7 @@ export function HolidayShowcase({ headline, onExit }: HolidayShowcaseProps) {
       <SecretGreetingCard
         activeId={activeSecret}
         foundIds={foundSecrets}
-        isChristmas={isChristmas}
+        isNewYear={isNewYear}
         onClose={handleCloseSecret}
       />
     </main>
